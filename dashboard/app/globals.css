@@ -1,0 +1,198 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-roboto-mono), ui-monospace, monospace;
+  --font-display: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  --color-strong: var(--ink-strong);
+  --color-faint: var(--ink-4);
+  --color-shell: var(--shell);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-src-slide: var(--src-slide);
+  --color-src-amp: var(--src-amp);
+  --color-src-est: var(--src-est);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-3xl: 24px;
+}
+
+/* Tokens mirror settly.nl (Nov 2026): forest / ink / shell / line palette */
+:root {
+  --background: #ffffff;
+  --foreground: #262d40;
+  --ink-strong: #1b2233;
+  --ink-4: #8a93a8;
+  --shell: #f3f5fa;
+  --card: #ffffff;
+  --card-foreground: #262d40;
+  --popover: #ffffff;
+  --popover-foreground: #262d40;
+  --primary: #1b2233;
+  --primary-foreground: #ffffff;
+  --secondary: #ebfaf0;
+  --secondary-foreground: #044634;
+  --muted: #f3f5fa;
+  --muted-foreground: #5c6e9e;
+  --accent: #f3f5fa;
+  --accent-foreground: #262d40;
+  --destructive: #e40014;
+  --border: #e6eaf3;
+  --input: #e6eaf3;
+  --ring: #0f7a54;
+  --radius: 0.625rem;
+
+  --brand: #0f7a54;
+  --brand-ink: #044634;
+  --brand-soft: #ebfaf0;
+  --src-slide: #b4690e;
+  --src-amp: #1d6fa8;
+  --src-est: #0f7a54;
+  --warn: #b4690e;
+  --warn-soft: #fdf4e3;
+
+  --wash: radial-gradient(58% 60% at 12% 0, #0f7a541f, #0000 62%), radial-gradient(46% 55% at 88% 0, #7dd3fc2e, #0000 60%);
+  --shadow-card: 0 1px 2px #262d400f, 0 10px 22px -12px #262d404d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #11151f;
+    --foreground: #dfe4ef;
+    --ink-strong: #f3f5fa;
+    --ink-4: #7d879d;
+    --shell: #1a2030;
+    --card: #171c29;
+    --card-foreground: #dfe4ef;
+    --popover: #171c29;
+    --popover-foreground: #dfe4ef;
+    --primary: #f3f5fa;
+    --primary-foreground: #11151f;
+    --secondary: #12301f;
+    --secondary-foreground: #9fe6bf;
+    --muted: #1a2030;
+    --muted-foreground: #9aa6c4;
+    --accent: #1a2030;
+    --accent-foreground: #dfe4ef;
+    --border: #262d40;
+    --input: #262d40;
+    --ring: #6fd3a4;
+
+    --brand: #6fd3a4;
+    --brand-ink: #9fe6bf;
+    --brand-soft: #12301f;
+    --src-slide: #e0a04a;
+    --src-amp: #7dbcf0;
+    --src-est: #6fd3a4;
+    --warn: #e0a04a;
+    --warn-soft: #2e2412;
+
+    --wash: radial-gradient(58% 60% at 12% 0, #0f7a5433, #0000 62%), radial-gradient(46% 55% at 88% 0, #1d6fa833, #0000 60%);
+    --shadow-card: 0 1px 2px #0000004d, 0 10px 22px -12px #00000080;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 40%, transparent) transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    color: var(--ink-strong);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.surface {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 520ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  .grow-x {
+    transform-origin: left center;
+    animation: grow-x 700ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation-delay: calc(200ms + var(--i, 0) * 60ms);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0.04);
+  }
+}

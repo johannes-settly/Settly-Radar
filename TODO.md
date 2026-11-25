@@ -3,8 +3,13 @@
 ## Now (this week)
 - [ ] Post workshop summary in a dedicated sales-automation Slack channel (goal, decision, risks, next steps)
 - [ ] Get into Amplemarket (invite from Paul) and explore Duo Copilot signals, search filters, analytics
-- [ ] Fix / set up the Amplemarket ↔ Claude integration Paul couldn't get working (Settings → Integrations; likely an MCP connection)
-- [ ] Ask Amplemarket "what is our TAM/SAM?" with Settly's ICP filters and record the number + filters used
+- [x] Fix / set up the Amplemarket ↔ Claude integration Paul couldn't get working (Claude Code: `claude mcp add --transport http amplemarket https://mcp.amplemarket.com/mcp`, then `/mcp` → Authenticate)
+- [ ] Ask Paul/Mahshad whether they have private saved searches or lead lists in Amplemarket (Johannes's login sees none, only one auto-generated persona)
+- [x] Ask Amplemarket "what is our TAM/SAM?" with Settly's ICP filters and record the number + filters used (`research/tam-sam-som.md`, `dashboard/`)
+- [ ] Review the market dashboard with Marieke and agree on one unit for TAM (companies vs hires)
+- [ ] Match the IND sponsor register (KvK) against Amplemarket and HubSpot to measure coverage
+- [ ] Ask Amplemarket for their subprocessor / data-vendor list (none named publicly)
+- [ ] Get the excluded industry names from the Amplemarket auto-persona (IDs could not be resolved via MCP)
 - [ ] Collect inputs promised by the team:
   - [ ] Mahshad: list of signals the team defined
   - [ ] Mahshad: Claude scheduled-job instructions / project folder

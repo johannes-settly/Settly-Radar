@@ -94,6 +94,8 @@ docs/
   06-parked-topics.md         ← valid problems we are deliberately not working on yet
   transcripts/                ← drop raw transcripts here (not committed if they contain PII)
 research/                     ← findings, one file per investigation (TAM, Amplemarket, data sources…)
+dashboard/                    ← Next.js market-size dashboard; numbers live in dashboard/data/market.ts
+                                Dev (hot reload): npm --prefix dashboard run dev -- --port 3007
 data/                         ← local exports only; gitignored
 ```
 
