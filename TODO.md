@@ -23,6 +23,31 @@
 - [ ] Validate Amplemarket's number against independent deep research; quantify the coverage gap (cf. Sales Navigator ~20%)
 - [ ] Get Marieke's sign-off on one agreed TAM/SAM number and list
 
+## Account pipeline setup (see `research/account-pipeline-setup.md`)
+- [x] Audit Amplemarket workspace structure (0 lead lists / workflows / territories; Duo feed 26/28 "follows Settly")
+- [x] Research how others do fit × timing scoring, weekly allocation, cooldowns; Amplemarket's own guides
+- [ ] Review the proposed setup with Paul and Mahshad (30 min); agree fit criteria, signal list, capacity per rep
+- [ ] Check Paul's and Mahshad's Duo feeds: which signal types are switched on? Why no hiring/funding/job-change signals?
+- [ ] Resolve owner conflicts: HubSpot owner = the one truth (e.g. Deltares: Paul in Amplemarket, Mahshad in HubSpot)
+- [ ] Clarify: is the 200 prospected / week target companies or people?
+- [ ] Build `radar_accounts` v0 locally (IND register → KvK → domain → Amplemarket + HubSpot match); report coverage
+- [ ] Backtest fit criteria on ~35 customers: Tier 1+2 must contain ≥ 70% of them
+- [ ] Prototype monthly IND register diff ("newly recognised sponsor"; IND updates the register monthly) and a job-post keyword scan (visa, relocation, 30% ruling)
+- [ ] Run the Monday list by hand for 4 weeks; track positive reply rate per signal vs 1% baseline
+- [ ] Trial checks: HubSpot list refresh rate as Duo filter; filtering Accounts on HubSpot custom properties; plan gating for Custom API signals / API
+- [ ] Legal check: Telecommunicatiewet art. 11.7 email opt-in for B2B (legal persons) before scaling email-first sequences
+
+## Data sources and signals (see `research/data-sources-and-signals.md`)
+- [x] Map the 22 sales signals (S01–S22) to a best source, check frequency and who detects it
+- [x] Measure the IND register: one public page, plain download, 13,089 rows, updated monthly (first snapshot in `data/raw/`)
+- [ ] Restart the session so Firecrawl's tools load (added to the config on 26 Nov)
+- [ ] Crawl test: 20 customer career pages (reachable, pages per company, size, share with a hiring-tool feed)
+- [ ] Crawl test: NFIA news page + three regional agency news pages (S06)
+- [ ] Crawl test: one LinkedIn job page, to confirm whether it is blocked
+- [ ] Check KvK Handelsregister price and terms
+- [ ] Confirm with sales: drop S16, S17, S20 from scoring; use S21 and S22 as weightings
+- [ ] Check which of the 8 Amplemarket signals are switched on in Paul's and Mahshad's Duo
+
 ## Settly's own data as signal source
 - [ ] Map where data lives: HubSpot companies/contacts/deals, meeting transcripts (where are they stored?), Chrono activity, Mahshad's reporting Excel
 - [ ] Review HubSpot company setup and lifecycle stages (contacted → engaged → nurture → opportunity → customer)
