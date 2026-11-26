@@ -1,6 +1,7 @@
 import { ArrowUpRight, CheckCircle, Info } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "cn";
 import { Section } from "@/components/section";
+import { SourceMap } from "@/components/source-map";
 import { LAYERS, SOURCES, type SourceKey } from "@/data/market";
 import { AMP_PROVENANCE, AMP_STATS, DATASETS, HEAD_TO_HEAD, KIND_LABEL, type Kind } from "@/data/sources";
 
@@ -232,8 +233,17 @@ export function DataSources() {
         <AmpInside />
       </Section>
 
-      <Section eyebrow="04 · Catalogue" title="Every dataset used" lede="Owner, unit, freshness and which source relies on it.">
-        <Catalogue />
+      <Section
+        eyebrow="04 · Catalogue"
+        title="Every source and signal"
+        lede="Read left to right: each step narrows the one before. Sizing needs a yearly look, the list a monthly one, timing a weekly or daily one. The table shows how often each source changes against how often we check it."
+      >
+        <SourceMap />
+        <h3 className="mt-16 text-xl font-semibold">Datasets behind the market size</h3>
+        <p className="mt-1.5 max-w-[68ch] text-[15px] leading-relaxed text-muted-foreground">Owner, unit, freshness and which number relies on it.</p>
+        <div className="mt-6">
+          <Catalogue />
+        </div>
       </Section>
     </>
   );
