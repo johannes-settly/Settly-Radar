@@ -1,6 +1,6 @@
 # Data sources and signals: what is reliable, how often it changes, who detects it
 
-*26 Nov 2026 · Johannes + Claude · status: draft, crawl tests still open*
+*26 Nov 2026 · Johannes + Claude · status: draft, crawl tests run 26 Nov*
 
 **Question:** for each layer of the market and each of the 22 signals the sales team listed, what is the most
 reliable resource, how often does it change, and is the detection bought, already ours, or something to build?
@@ -55,7 +55,7 @@ than IND sponsors only) can only be reached through proxies such as job ad text 
 | ID | Signal | Best source | Official? | Check | Detected by |
 |---|---|---|---|---|---|
 | S01 | Newly added to IND recognised sponsor register | IND register, compared with the previous month | Yes | Monthly | **We build** (one page) |
-| S02 | NL job ads mentioning visa sponsorship or relocation | Company career pages | No | Weekly | **We build** (Amplemarket has job titles only, no ad text) |
+| S02 | NL job ads mentioning visa sponsorship or relocation | Company career pages | No | Weekly | Amplemarket job openings API returns the full ad text (corrected 30 Nov). But 0 of 76 ads read (70 companies) carried positive visa or relocation wording; see Radar MVP below |
 | S03 | 5 or more open roles in NL | Amplemarket `company_recent_job_opening` | No | Weekly | Amplemarket |
 | S04 | NL headcount up 10% or more in 6 months | Amplemarket `company_headcount_growth` | No | Monthly | Amplemarket |
 | S05 | Funding round of €10m or more | Amplemarket `company_last_funding` | No | Weekly | Amplemarket |
@@ -86,7 +86,7 @@ announcements (S06).
 Sources the team suggested:
 
 - **LinkedIn Jobs.** Expected to be the hardest: LinkedIn's terms forbid scraping and Firecrawl is believed to
-  block it (assumption, test below). Amplemarket already supplies job titles from it, but not the ad text.
+  block it (assumption, test below). Amplemarket supplies these ads with the full text (`GET /job-openings`, then one call per ad; checked 30 Nov 2026).
 - **Company jobs.** The best source for S02, S14, S15 and S19. Many companies publish jobs through a hiring
   tool (Recruitee, Greenhouse, Personio) with an open feed, which is cheaper than crawling pages (assumption:
   share of SAM companies with such a feed is unknown).
@@ -101,18 +101,48 @@ matching in code comes first; a model only reads the hits.
 | Crawl | Signals | Pages per run | Runs / month | Reachable without login | Site terms | Size per page | Credits / month | Status |
 |---|---|---|---|---|---|---|---|---|
 | IND register | S01 | 1 | 1 | Yes, plain download, no JavaScript | robots.txt does not block the page | 974 KB, 13,089 rows | 0, no Firecrawl needed | **Measured 26 Nov** |
-| Career pages | S02, S14, S15, S19 | ~1,250 or more (one per SAM company at least) | 4 | To test | To test per site | To test | 5,000 or more | Open |
-| Investment announcements | S06 | To test (NFIA + regional agencies) | 4 | To test | To test | To test | To test | Open |
-| LinkedIn Jobs | S02, S03 | n/a | n/a | Expected blocked | Scraping forbidden (assumption) | n/a | n/a | Open: one page to confirm |
+| Career pages | S02, S14, S15, S19 | 1,250 job-list pages, plus each new ad | 4 | 20 of 20 loaded (status 200) | Not checked per site | Median ~5,100 characters (~1,300 tokens); 2 global sites 74k–90k | ~11,000–16,000 (estimate, see below) | **Measured 26 Nov** |
+| Investment announcements | S06 | 3–4 news pages | 4 | 3 of 4 (NFIA, InnovationQuarter, Brainport); Amsterdam inbusiness unreachable | Not checked | 4k–16k characters | ~16 | **Measured 26 Nov** |
+| LinkedIn Jobs | S02, S03 | n/a | n/a | No: Firecrawl refuses the site ("we do not support this site", 403) | Scraping forbidden | n/a | n/a | **Measured 26 Nov** |
 
 IND detail: the parsed file has 13,087 distinct rows, 13,083 unique KvK numbers and 4 rows without one. It was
 parsed with a short script and no model tokens.
 
-Test plan once Firecrawl's tools are loaded (added to the config on 26 Nov, needs a session restart):
+### Firecrawl test, 26 Nov 2026
 
-1. 20 customer career pages: share reachable, pages per company, size per page, share behind a hiring-tool feed.
-2. The NFIA news page and three regional agency news pages.
-3. One LinkedIn job page, to confirm whether it is blocked.
+Run through the Firecrawl v2 API with a script; 65 credits in total, no model tokens (keyword matching in code).
+There is no customer list in the repo, so the career-page sample is 20 companies drawn at random (fixed seed)
+from the IND register. Raw results: `data/raw/firecrawl-test-2026-11-26.json` (gitignored).
+
+**Career pages (S02, S14, S15, S19)**
+
+- **Finding the page:** one search per company ("<name> vacatures werken bij careers", 2 credits). Judged from
+  the URL, the first hit was the company's own job page for about 14 of 20. The rest were Indeed company pages
+  (2), a culture page, a homepage, or another company's site. So about 30% need a second lookup or a manual fix.
+  This is a one-off cost: about 3 credits per company, ~3,750 credits for 1,250 companies.
+- **Loading:** all 20 pages returned status 200, in 0.5–7 seconds each. Sites built with JavaScript loaded too.
+- **Size:** median ~5,100 characters (~1,300 tokens if a model reads it). Two global careers sites (Microsoft,
+  Huntsman) were 74k–90k characters, so global groups need a filter on the NL location.
+- **Visa or relocation wording on the job-list page: 0 of 20.** The list page shows titles; the ad text sits one
+  click deeper. S02 therefore needs each new ad scraped, not just one page per company.
+- **Hiring-tool feed found from the page links: 2 of 20** (Workday, SmartRecruiters). This is a lower bound,
+  because many sites load the job list in an embedded frame that this check does not see.
+
+Cost estimate per month (assumption: 1–2 new ads per company per week): 1,250 list pages × 4.3 weeks ≈ 5,400
+credits, plus 1,250–2,500 new ads a week ≈ 5,400–10,800 credits. **Total ~11,000–16,000 credits a month,
+against 5,000 in the current plan.** Ways down: crawl weekly only the best-fit ~400 and the rest monthly, and
+read hiring-tool feeds (Greenhouse, Lever, SmartRecruiters, Recruitee publish open job APIs) instead of pages.
+
+**Investment announcements (S06)**
+
+- investinholland.com/news: loads through Firecrawl (7,300 characters), although a plain request gets a 403.
+- InnovationQuarter: loads (redirects to /en/updates/).
+- Brainport: the old URL is a 404; the news moved to brainporteindhoven.com/int/news, which loads (15,900 characters).
+- Amsterdam inbusiness: failed twice with a Firecrawl proxy error, and a plain request did not connect either.
+- About 16 credits a month for weekly checks. Cheap; the work is matching company names to KvK numbers.
+
+**LinkedIn Jobs:** Firecrawl refuses the site outright ("we do not support this site", HTTP 403, 0 page
+content). Job titles from LinkedIn stay with Amplemarket.
 
 ## 5. So what for the weekly pipeline math
 
@@ -120,8 +150,11 @@ Test plan once Firecrawl's tools are loaded (added to the config on 26 Nov, need
   weekly, and grew from 12,984 (sales slide, Sep 2026) to 13,089 rows (3 Nov 2026). That is roughly 100 net
   additions in about two months, across all company sizes and before any fit filter. The two counts come from
   different moments and may be counted differently, so treat it as an order of magnitude.
-- **The career-page crawl is the test that matters most.** It feeds four of the six signals we build, it is
-  the only route to the 30% ruling angle, and it is where the cost sits.
+- **The career-page crawl works but is the cost.** It feeds four of the six signals we build and is the only
+  route to the 30% ruling angle. Pages load fine, but visa or relocation wording is only in the ads themselves,
+  which puts the full SAM at ~11,000–16,000 credits a month against 5,000 in the plan. Start with the best-fit
+  ~400 weekly and hiring-tool feeds where they exist.
+- **S06 is cheap and reachable** for NFIA, InnovationQuarter and Brainport. LinkedIn Jobs is closed to Firecrawl.
 - **8 of 22 signals are already bought.** The first check is whether they are switched on in Duo, since the
   feed was almost only follower signals.
 - **Depends on the tool decision:** the "Amplemarket" rows move to whichever tool wins (Chrono vs Amplemarket).
@@ -129,7 +162,9 @@ Test plan once Firecrawl's tools are loaded (added to the config on 26 Nov, need
 
 ## 6. Open points
 
-- Crawl tests in section 4 are not run yet.
+- Repeat the career-page test on 20 real customers once a company list is exported from HubSpot, and scrape a
+  few individual ads to count how many mention visa or relocation.
+- Share of SAM companies with a hiring-tool feed (the 2 of 20 found is a lower bound).
 - KvK Handelsregister price and terms.
 - Confirm with sales that S16, S17 and S20 are dropped from scoring, and that S21 and S22 act as weightings.
 - S07 and S08 involve people. That data stays in Amplemarket and HubSpot, never in this repo.
@@ -145,3 +180,26 @@ Test plan once Firecrawl's tools are loaded (added to the config on 26 Nov, need
 - Firecrawl billing: https://docs.firecrawl.dev/billing.md · setup: https://docs.firecrawl.dev/mcp-server/keyless.md
 - Amplemarket signal types: `signal_kind` values of `list_duo_leads` via MCP, 26 Nov 2026.
 - Amplemarket NL company counts, sales slide figures: `tam-sam-som.md`.
+
+## Radar MVP: one weekly run by hand (30 Nov 2026)
+
+Read-only pulls from Amplemarket via MCP; nothing was written to Amplemarket or HubSpot. Script:
+`data/pipeline/07_radar_week.py`, output `data/radar/radar_week_2026-11-30.json`, shown on the dashboard tab "This week".
+
+| Step | What we did | Result |
+|---|---|---|
+| TAM | SAM v0 from the IND register | 12,553 companies |
+| Job search (add to TAM) | Amplemarket `search_companies`: NL, 11–10,000 staff, open roles such as Software, Data, Embedded, Electrical, Mechanical Engineer, Product Manager | 1,378 companies in all; first 485 pulled; 240 already on the list, **245 not on it** |
+| Signals | `list_company_job_openings` + one ad text per role for 40 random list companies and the 30 best-fit job-search companies | 48 of 70 have open NL roles we often relocate for |
+| Visa wording | Phrase check on 76 full ad texts (visa, sponsorship, relocation, 30% ruling, kennismigrant…) | **0 positive.** 3 ads rule sponsorship out (local hires only) |
+| Gates | Customer out, contacted < 120 days ago held back, Amplemarket exclusion list out | 54 in cooldown, 75 left out |
+| List | priority = fit/100 × timing, top 35 | 35 companies |
+
+**So what**
+- Amplemarket can feed both TAM growth (job search finds ~2 new companies for every 1 already on the list) and the
+  hiring signal (open NL roles and how new they are). The API has the same endpoints (`/job-openings`, company search),
+  so the weekly run can be a script once we have an API key. Depends on the Amplemarket vs Chrono decision.
+- Visa or relocation wording in job ads is rare: 0 of 76 ads. S02 is weaker than assumed. Hiring volume in roles we
+  relocate for is the usable signal, and "no sponsorship" wording is a useful *negative* filter.
+- Fit weights are v0 guesses and many companies hit 100. Backtest on customers before using the ranking for real.
+- Counts per company were partly tallied by hand by an agent; large employers hit the 100-ad page cap.

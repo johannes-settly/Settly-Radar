@@ -17,7 +17,10 @@
   - [ ] Chrono guest access or API docs
 
 ## TAM / SAM baseline (first target)
-- [ ] Write down the ICP as explicit, testable filters (HQ NL, NL decision power, FTE bands, hiring internationals, categories incl. interns / EU movers)
+- [x] Write down the ICP as explicit, testable filters F1–F7, tested on 2026 deals (`research/next-steps-status.md`)
+- [ ] Check ICP filters, SQL definition and the deal-amount field with Paul and Marieke
+- [ ] Raise with Marieke: €2.1M needs ~58 wins at today's €36k average, or €100k deals; 9 SQLs/month gives ~13 wins
+- [ ] Propose a "Trigger: why now" field on new deals in HubSpot (no signal is recorded today)
 - [ ] Inventory candidate data sources: IND recognised sponsor register, 30% ruling signals, KvK, CBS, job boards, LinkedIn headcount growth, funding news (EU-Startups, Tech.eu)
 - [ ] Build a first TAM → SAM funnel estimate with ranges and documented method (`research/tam-sam.md`)
 - [ ] Validate Amplemarket's number against independent deep research; quantify the coverage gap (cf. Sales Navigator ~20%)
@@ -30,23 +33,84 @@
 - [ ] Check Paul's and Mahshad's Duo feeds: which signal types are switched on? Why no hiring/funding/job-change signals?
 - [ ] Resolve owner conflicts: HubSpot owner = the one truth (e.g. Deltares: Paul in Amplemarket, Mahshad in HubSpot)
 - [ ] Clarify: is the 200 prospected / week target companies or people?
-- [ ] Build `radar_accounts` v0 locally (IND register → KvK → domain → Amplemarket + HubSpot match); report coverage
+- [x] Build TAM list v0 locally from the IND register: 13,086 companies in `data/tam/tam_v0.csv` (see `research/tam-sam-som.md` section 6)
+- [x] Read-only HubSpot company pull (4,883 companies, 26 Nov 2026) matched to TAM v0 on name: 995 exact, 526 probable, 34 on web domain only (see `research/tam-sam-som.md` section 7)
+- [x] Trace the 34 unmatched customers: 21 are on the list under another legal name, 13 are not on it (IND register covers 55 of 68 customers; name matching finds 62% of those)
+- [x] Check in HubSpot what signed and lead companies have in common (285 companies with a deal): size, industry and funding do not separate customers; 63% of won deals were inbound; IND list holds 84% of customers and about 73% of opportunity companies (see `research/tam-sam-som.md` 7d)
+- [x] Test SAM filters against the 72 companies with a deal in 2026: list holds 83% (outbound 91%), name match finds 53%; drop foreign legal form, education, staffing (0 deals lost); keep public/non-profit (2 wins) and holdings (see `research/tam-sam-som.md` 7e)
+- [x] Add a `sam_v0` column to the list (12,752 rows, 12,553 companies after merging shared names) and show it on the dashboard Companies table
+- [x] Test staff number from Amplemarket by name on 50 list companies: 42% clean, 18% group number, 22% wrong company, 18% not found (see `research/tam-sam-som.md` 7g)
+- [ ] Add staff number to the list and test a 25+ floor (51+ loses aNewSpring)
+- [ ] Decide with Marieke: foreign head office with a Dutch entity in or out of SAM (8 open deals in 2026)
+- [ ] Re-run `data/pipeline/05_eval_sam.py` each quarter with the new deals
+- [ ] Add HubSpot history as a second seed for the list: every company with a deal, form fill or meeting, with the reason stored
+- [ ] Add a `source` and `reason` column to TAM v0 (IND register, HubSpot history, inbound, manual)
+- [ ] Set up the reliability check: per quarter, share of new deals whose company was on the list before first contact
+- [x] Improve the HubSpot match: brand name as the start of the legal name, plus an alias file `data/tam/aliases.csv`: 2,212 list rows matched (was 1,555), 53 of 60 deal companies of 2026 found by rules (was 38), 50 of 55 customers with aliases (see `research/tam-sam-som.md` 7f)
+- [x] Dashboard filter "In SAM v0, not in HubSpot" on the Companies table: 10,579 rows (2,173 SAM rows are already in HubSpot)
+- [ ] Hand-check the 372 single-word matches (about 7 to 8% wrong, e.g. Apple → Apple Inn Hotel B.V.) and add the 5 customers still missing to the alias file
+- [ ] Get trade names and website per KvK number (KvK Basisprofiel, test on 100) to match names with no shared word and to reach the 10,874 list rows that are not in HubSpot
+- [ ] Look at the 6 Dutch customers not in the IND register (EUCLYD, Gisou, Kaleido, NATO Innovation Fund, Orion, ProActive): what would have found them?
+- [ ] Use the HubSpot domain of the 2,191 matched rows as the first domain column in TAM v0
+- [ ] Clean HubSpot records where name and domain disagree (e.g. 4PS Development B.V. with domain 2getthere.eu)
+- [ ] Add domain and headcount to TAM v0 (Amplemarket match, KvK); then apply the 51+ FTE and NL-HQ filters
+- [ ] Add a second source for companies that hire only EU movers or interns (not in the IND register)
+- [ ] Move `data/pipeline/` scripts to a tracked folder (they are gitignored with `data/`)
+- [ ] Build `radar_accounts` v0 locally (TAM v0 → domain → Amplemarket + HubSpot match); report coverage
 - [ ] Backtest fit criteria on ~35 customers: Tier 1+2 must contain ≥ 70% of them
 - [ ] Prototype monthly IND register diff ("newly recognised sponsor"; IND updates the register monthly) and a job-post keyword scan (visa, relocation, 30% ruling)
 - [ ] Run the Monday list by hand for 4 weeks; track positive reply rate per signal vs 1% baseline
 - [ ] Trial checks: HubSpot list refresh rate as Duo filter; filtering Accounts on HubSpot custom properties; plan gating for Custom API signals / API
 - [ ] Legal check: Telecommunicatiewet art. 11.7 email opt-in for B2B (legal persons) before scaling email-first sequences
 
+## Radar MVP (see `research/data-sources-and-signals.md`, last section)
+- [x] One weekly run by hand: IND list + Amplemarket job search + job ads → fit × timing → 35 companies, dashboard tab "This week" (30 Nov)
+- [ ] Show the "This week" tab to Paul and Mahshad: would they call these 35? Note why not per company
+- [x] Backtest on the 12 wins of the last 12 months (`research/backtest-closed-won.md`): fit does not separate won from lost/nurture; 2 of 12 wins were Radar-type cold outbound
+- [x] Build rules v1 (pre-sponsor, no staff floor, S06 foreign entrants, re-engage lane, 90-day attempt, dated snapshots) and compare with v0 (`research/backtest-closed-won.md`, last section)
+- [ ] Review v1 with Paul and Mahshad: re-engage waits per lost/nurture reason, the 10-a-week re-engage lane, the 90 + 90 day attempt rule
+- [ ] Read ads (or match by KvK) for the 167 job-search companies not found on the IND register before treating them as pre-sponsors
+- [ ] Script the S06 crawl (NFIA, InnovationQuarter, Brainport) weekly; add KvK new foreign B.V. registrations
+- [ ] Fit still does not separate won from lost deals (82 vs 78): find a signal that does (inbound activity, 'no relocation partner yet', funding)
+- [ ] Ask Paul for an Amplemarket API key to script the weekly pull (`/job-openings`, company search), read-only
+- [ ] Decide what to do with the 245 job-search companies not on the IND list (add to TAM with source `job_search`?)
+- [x] Weekly IND check (`10_ind_check.py`, "Check IND" button): diffs KvK numbers against the last register version, new sponsors become a `new_sponsor` signal (1 Dec)
+- [x] "Push to Amplemarket" on /radar: private `titles_and_company` lead list with the why-now as context; `data/radar/pushed.json` keeps a 90-day attempt so pushed companies drop off next week's list (1 Dec)
+- [x] First test push (titles_and_company): only 2 of 9 title rows matched a person. Switched to people search per company (HR / recruitment / Global Mobility in NL, best 2 by title rank) + a `linkedin` lead list (1 Dec)
+- [ ] Send the next test from /radar and check credit cost per contact in Amplemarket
+- [x] Duo setup (`research/duo-agents-setup.md`): 5 Custom API agents for the signals behind the last wins + base lists for the native agents (`11_base_list.py`), "Send to Duo" panel on /radar (1 Dec)
+- [x] New sponsor signal backfilled: Oct register (Wayback copy, 5 Oct) vs Nov (3 Nov) = 104 new sponsors, 49 with a domain ready for Duo
+- [ ] Create the first Custom API agent (Settly · New recognised sponsor), add `DUO_WEBHOOK_NEW_SPONSOR`, send test, then 15
+- [ ] Create the other 4 Custom API agents in Amplemarket, add the webhook URLs to `.env`, send a test per agent, map company_domain / company_name
+- [ ] Upload `duo_base_ind_<date>.csv` as Current Company filter on Job openings, Headcount growth, News, Funding, Recent job changes
+- [ ] "Fast hiring, small team" has 0 companies: job ads were only read for larger companies. Read ads for the small job-search companies
+- [x] Web domain search (`12_find_domains.py`, 1 Dec): 6,040 searched, 3,688 candidates, 1,696 kept after Amplemarket check → base lists 6,027 domains (5,000 + 1,027); Firecrawl at 1,022 credits
+- [x] 1,216 web matches with a foreign HQ (global parent domain, e.g. dhl.com) moved to their own "Foreign HQ" list; Dutch list now 4,811 (fits one agent filter)
+- [ ] Create NL-only copies of Job openings / Headcount growth for the Foreign HQ list; compare conversion with the Dutch list after 3–4 weeks
+- [ ] 5,459 IND sponsors still without a domain (~450 unsearched + no-hit names); retry after the credit reset on 19 Dec
+- [ ] New sponsors from the IND diff are not matched to HubSpot yet (only by KvK to the TAM): add a name/domain check before they reach a rep
+- [ ] Schedule the IND check + list rebuild for Monday 07:00 once the manual run has worked for two weeks
+- [ ] Update PRODUCT.md: the dashboard now writes to Amplemarket, no longer read-only
+
 ## Data sources and signals (see `research/data-sources-and-signals.md`)
 - [x] Map the 22 sales signals (S01–S22) to a best source, check frequency and who detects it
 - [x] Measure the IND register: one public page, plain download, 13,089 rows, updated monthly (first snapshot in `data/raw/`)
-- [ ] Restart the session so Firecrawl's tools load (added to the config on 26 Nov)
-- [ ] Crawl test: 20 customer career pages (reachable, pages per company, size, share with a hiring-tool feed)
-- [ ] Crawl test: NFIA news page + three regional agency news pages (S06)
-- [ ] Crawl test: one LinkedIn job page, to confirm whether it is blocked
-- [ ] Check KvK Handelsregister price and terms
+- [x] Firecrawl API key in `.env` (gitignored); tests run through the v2 API, 65 credits
+- [x] Crawl test: 20 career pages (random IND sponsors): 20/20 load, ~14/20 found on first search, 0/20 show visa wording on the list page
+- [x] Crawl test: NFIA + regional agency news (S06): 3 of 4 reachable, ~16 credits a month
+- [x] Crawl test: LinkedIn Jobs: Firecrawl refuses the site
+- [ ] Repeat the career-page test on 20 real customers (HubSpot export) and scrape individual ads for visa/relocation wording
+- [ ] Decide the career-crawl scope: full SAM ~11k–16k credits/month vs 5,000 in the plan (best-fit ~400 weekly + hiring-tool feeds?)
+- [x] Check KvK Handelsregister price: €6.40 a month per API key, Zoeken free, Basisprofiel and Naamgeving €0.02 per lookup (developers.kvk.nl/nl/pricing, 26 Nov 2026); terms of use not read yet
+- [ ] Ask KvK (account@kvk.nl) for a count and cost indication: main branches, legal entities, 50+ staff (estimate €3,400 to €5,300, see `research/tam-sam-som.md` 7c)
+- [ ] Test KvK as the name bridge on the 68 customers: brand name → KvK number and trade names → IND register
+- [ ] Add the other three IND registers (research, study, exchange) to TAM v0; only the labour register is in today
 - [ ] Confirm with sales: drop S16, S17, S20 from scoring; use S21 and S22 as weightings
 - [ ] Check which of the 8 Amplemarket signals are switched on in Paul's and Mahshad's Duo
+- [x] Enrichment pilot (27 Nov): 25 SAM v0 companies not in HubSpot, two Firecrawl searches each, 90 credits. ~15/25 websites right; FTE from snippets unreliable (parent counts, wrong firms). Script: `data/pipeline/06_enrich_firecrawl.py`, output `data/enrich/`
+- [x] Amplemarket `enrich_company` on 4 pilot domains: clean FTE, size band, industry; HQ/parent sometimes wrong (Dekimo → India, Jinshan → China group)
+- [ ] Decide enrichment route and budget: Firecrawl for domain + Amplemarket for FTE (check Amplemarket credit cost per enrich first)
+- [ ] Improve domain picking (verify against the name Amplemarket returns) and re-run pilot on 50 incl. known customers as ground truth
 
 ## Settly's own data as signal source
 - [ ] Map where data lives: HubSpot companies/contacts/deals, meeting transcripts (where are they stored?), Chrono activity, Mahshad's reporting Excel

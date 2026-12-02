@@ -1,0 +1,176 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #32CA6C;
+    --green-dark: #1E5631;
+    --ink: #111827;
+    --muted: #5B6472;
+    --faint: #8A93A0;
+    --panel: #F1F2F4;
+    --panel-green: #E6F4EA;
+    --card: #FFFFFF;
+    --line: #E5E7EB;
+    --red: #C2362B;
+    --red-bg: #FDECEA;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 720px; background: #fff; }
+  body { font-family: Inter, "Helvetica Neue", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .slide { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #fff; }
+  .bar-tr { position: absolute; top: 0; right: 0; width: 248px; height: 6px; background: var(--green); }
+  .bar-bl { position: absolute; bottom: 0; left: 0; width: 248px; height: 6px; background: var(--green); }
+
+  header { position: absolute; left: 52px; top: 34px; }
+  .eyebrow { font-size: 14px; font-weight: 700; color: var(--green-dark); }
+  h1 { font-size: 37px; font-weight: 800; letter-spacing: -0.02em; color: var(--green-dark); margin-top: 6px; line-height: 1.1; }
+  .sub { font-size: 12.5px; color: var(--muted); margin-top: 9px; font-weight: 500; }
+  .logo { position: absolute; right: 52px; top: 38px; height: 28px; }
+
+  .last { position: absolute; left: 38px; top: 148px; width: 836px; height: 540px; background: var(--panel); border-radius: 18px; padding: 22px 22px 22px; }
+  .last h2 { font-size: 24px; font-weight: 800; color: #2B3443; letter-spacing: -0.01em; margin: 0 0 14px 4px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { background: var(--card); border-radius: 12px; padding: 14px 14px 12px; display: flex; flex-direction: column; }
+  .row1 .card { height: 222px; }
+  .row2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+  .row2 .card + .card { grid-column: span 2; }
+  .row2 .card { height: 222px; }
+  .icon { flex-shrink: 0; align-self: flex-start; width: 24px; height: 24px; border-radius: 6px; background: #E6F4EA; display: grid; place-items: center; margin-bottom: 9px; }
+  .icon svg { width: 13px; height: 13px; stroke: var(--green-dark); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .card h3 { font-size: 13.5px; font-weight: 700; letter-spacing: -0.005em; }
+  .card p { font-size: 10.5px; line-height: 1.45; color: var(--muted); margin-top: 4px; }
+  .mini { margin-top: auto; background: #F6F7F8; border-radius: 9px; padding: 6px; display: flex; flex-direction: column; gap: 5px; }
+  .mini .r { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; font-weight: 600; }
+  .mini .r span:last-child { font-variant-numeric: tabular-nums; }
+  .mini .r.plain { background: transparent; border-color: transparent; font-weight: 500; color: var(--muted); }
+  .pill { font-size: 8.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+  .pill.g { background: var(--green); color: #fff; }
+  .pill.grey { background: #E5E7EB; color: #6B7280; }
+  .red { color: var(--red); font-weight: 700; }
+
+  .stats4 { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+  .stat b { display: block; font-size: 18px; font-weight: 800; color: var(--green-dark); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 9px; color: var(--muted); }
+  .risks { display: flex; gap: 7px; margin-top: 7px; }
+  .risk { flex: 1; border: 1px solid var(--line); border-radius: 7px; padding: 5px 7px; font-size: 9.5px; font-weight: 500; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .risk i { font-style: normal; font-size: 8px; font-weight: 700; color: #fff; background: #F0A93B; border-radius: 4px; padding: 2px 5px; }
+
+  .this { position: absolute; left: 896px; top: 148px; width: 346px; height: 540px; background: var(--panel-green); border-radius: 18px; padding: 22px 18px 18px; }
+  .this h2 { font-size: 24px; font-weight: 800; color: var(--green-dark); letter-spacing: -0.01em; margin-left: 4px; }
+  .this .lead { font-size: 10px; font-weight: 600; color: var(--green-dark); margin: 6px 0 11px 4px; }
+  .item { background: #fff; border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; }
+  .item .t { display: flex; justify-content: space-between; align-items: center; }
+  .item h4 { font-size: 12px; font-weight: 700; }
+  .item p { font-size: 9.5px; color: var(--muted); line-height: 1.4; margin-top: 3px; }
+  .badge { font-size: 8.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .b-start { background: #FDF1D3; color: #A06A0C; }
+  .b-next { background: #E5E7EB; color: #6B7280; }
+  .b-on { background: #FDE6C4; color: #A4560B; }
+  .kpis { position: absolute; left: 18px; right: 18px; bottom: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .kpi { background: #fff; border-radius: 10px; padding: 9px 10px; }
+  .kpi b { display: block; font-size: 22px; font-weight: 800; color: var(--green-dark); letter-spacing: -0.02em; }
+  .kpi span { font-size: 9px; color: var(--muted); line-height: 1.3; display: block; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="slide">
+  <div class="bar-tr"></div>
+  <div class="bar-bl"></div>
+
+  <header>
+    <div class="eyebrow">Weekly update</div>
+    <h1>Product &amp; Engineering II</h1>
+    <div class="sub">Sales automation discovery (Radar) · week of 23–27 November 2026</div>
+  </header>
+  <img class="logo" src="logo-settly.svg" alt="Settly">
+
+  <section class="last">
+    <h2>Last week</h2>
+    <div class="grid row1">
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg></div>
+        <h3>Market size: 3 sources compared</h3>
+        <p>Sales slide, Amplemarket and an estimate from IND, Belastingdienst and CBS side by side. SOM agrees across all three.</p>
+        <div class="mini">
+          <div class="r"><span>SAM · Amplemarket</span><span>861</span></div>
+          <div class="r"><span>SAM · own estimate</span><span>~1,250</span></div>
+          <div class="r"><span>SOM · all three</span><span class="pill g">384–450</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div>
+        <h3>First named target list</h3>
+        <p>Built from the IND sponsor register, each with a KvK number. Staffing firms and schools out, groups merged.</p>
+        <div class="mini">
+          <div class="r"><span>TAM v0</span><span>13,086</span></div>
+          <div class="r"><span>SAM v0</span><span>12,553</span></div>
+          <div class="r"><span>Customers on the list</span><span class="pill g">84%</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+        <h3>HubSpot matched + mined</h3>
+        <p>4,883 HubSpot companies matched to the list (read-only). 285 companies with a deal analysed for what they share.</p>
+        <div class="mini">
+          <div class="r"><span>List rows matched</span><span class="pill g">2,212</span></div>
+          <div class="r"><span>Won deals inbound</span><span>63%</span></div>
+          <div class="r"><span>"Why now" recorded</span><span class="red">not tracked</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></svg></div>
+        <h3>ICP filters + funnel math</h3>
+        <p>7 testable filters, checked on this year's 72 deal companies: the list holds 83%. Worked back from 9 SQLs a month.</p>
+        <div class="mini">
+          <div class="r"><span>9 SQLs / month</span><span class="red">~13 wins</span></div>
+          <div class="r"><span>€2.1M at €36k avg</span><span class="red">~58 wins</span></div>
+          <div class="r"><span>Outbound today</span><span class="red">¼ of target</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/></svg></div>
+        <h3>Signals, sources + the weekly "Monday list"</h3>
+        <p>Mapped sales' 22 signals to a best source and tested Firecrawl and Amplemarket. Drafted the weekly flow: fit × timing → accounts per rep. Dashboard now has Market, Sources, Workflow and Companies tabs.</p>
+        <div class="stats4">
+          <div class="stat"><b>22</b><span>signals mapped</span></div>
+          <div class="stat"><b>20/20</b><span>career pages load</span></div>
+          <div class="stat"><b>42%</b><span>size right by name</span></div>
+          <div class="stat"><b>10,579</b><span>SAM not in HubSpot</span></div>
+        </div>
+        <div class="risks">
+          <div class="risk"><i>Risk</i>Tool decision pending</div>
+          <div class="risk"><i>Risk</i>LinkedIn Jobs blocked</div>
+          <div class="risk"><i>Risk</i>Deal size vs €2.1M</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="this">
+    <h2>This week</h2>
+    <div class="lead">First working TAM/SAM/SOM + HubSpot extended by Friday</div>
+    <div class="item"><div class="t"><h4>TAM / SAM / SOM MVP</h4><span class="badge b-start">Starting</span></div>
+      <p>Add staff number and NL head office, apply the filters: one agreed number and a named list per layer.</p></div>
+    <div class="item"><div class="t"><h4>Extend HubSpot</h4><span class="badge b-start">Starting</span></div>
+      <p>Bring top SAM companies not yet in HubSpot in, with the reason. Propose a "Trigger: why now" deal field.</p></div>
+    <div class="item"><div class="t"><h4>Enrichment route</h4><span class="badge b-next">Next</span></div>
+      <p>Firecrawl for domain, Amplemarket for staff number. Re-test on 50, customers as ground truth.</p></div>
+    <div class="item"><div class="t"><h4>Review with Paul + Marieke</h4><span class="badge b-next">Next</span></div>
+      <p>Staff floor 25 vs 51, foreign head office in or out, SQL definition, €2.1M vs €36k deals.</p></div>
+    <div class="item"><div class="t"><h4>Website</h4><span class="badge b-on">Ongoing</span></div>
+      <p>Fixes, content updates, uptime and lead monitoring.</p></div>
+    <div class="kpis">
+      <div class="kpi"><b>13,086</b><span>companies on the list</span></div>
+      <div class="kpi"><b>84%</b><span>of customers covered</span></div>
+      <div class="kpi"><b>10.6k</b><span>new SAM companies</span></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

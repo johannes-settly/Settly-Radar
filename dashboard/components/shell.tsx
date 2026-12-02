@@ -5,10 +5,31 @@ import { SOURCE_LIST, UPDATED } from "@/data/market";
 
 const TABS = [
   { key: "overview", label: "Overview", href: "/" },
+  { key: "how", label: "How it works", href: "/how-it-works" },
   { key: "sources", label: "Data sources", href: "/sources" },
+  { key: "workflow", label: "Workflow", href: "/workflow" },
+  { key: "companies", label: "Companies", href: "/companies" },
+  { key: "radar", label: "This week", href: "/radar" },
 ] as const;
 
-export function Shell({ active, children }: { active: (typeof TABS)[number]["key"]; children: React.ReactNode }) {
+type Hero = { eyebrow: string; title: string; aside: string; lede: string };
+
+const DEFAULT_HERO: Hero = {
+  eyebrow: "Market size · Netherlands",
+  title: "How many companies can we sell to?",
+  aside: "Three sources, one scale.",
+  lede: "The sales slide, Amplemarket's database, and an estimate built from IND, Belastingdienst and CBS data, side by side.",
+};
+
+export function Shell({
+  active,
+  hero = DEFAULT_HERO,
+  children,
+}: {
+  active: (typeof TABS)[number]["key"];
+  hero?: Hero;
+  children: React.ReactNode;
+}) {
   return (
     <div className="relative overflow-x-clip">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[720px] [background:var(--wash)]" />
@@ -20,17 +41,15 @@ export function Shell({ active, children }: { active: (typeof TABS)[number]["key
         </header>
 
         <div className="mt-16 max-w-3xl sm:mt-20">
-          <p className="eyebrow !text-brand">Market size · Netherlands</p>
+          <p className="eyebrow !text-brand">{hero.eyebrow}</p>
           <h1 className="mt-3 text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] sm:text-[60px]">
-            How many companies can we sell to? <span className="text-faint">Three sources, one scale.</span>
+            {hero.title} <span className="text-faint">{hero.aside}</span>
           </h1>
-          <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-muted-foreground">
-            The sales slide, Amplemarket&apos;s database, and an estimate built from IND, Belastingdienst and CBS data, side by side.
-          </p>
+          <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-muted-foreground">{hero.lede}</p>
         </div>
 
-        <nav aria-label="Dashboard views" className="sticky top-3 z-10 mt-10 mb-10 w-fit">
-          <ul className="flex rounded-full border border-border bg-card/85 p-1 shadow-[var(--shadow-card)] backdrop-blur">
+        <nav aria-label="Dashboard views" className="sticky top-3 z-10 mt-10 mb-10 w-fit max-w-full">
+          <ul className="flex overflow-x-auto [scrollbar-width:none] rounded-full border border-border bg-card/85 p-1 shadow-[var(--shadow-card)] backdrop-blur">
             {TABS.map((t) => (
               <li key={t.key}>
                 <Link
@@ -38,7 +57,7 @@ export function Shell({ active, children }: { active: (typeof TABS)[number]["key
                   scroll={false}
                   aria-current={active === t.key ? "page" : undefined}
                   className={cn(
-                    "block rounded-full px-5 py-2 text-[15px] font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
+                    "block whitespace-nowrap rounded-full px-4 py-2 text-[15px] sm:px-5 font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
                     active === t.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-strong",
                   )}
                 >

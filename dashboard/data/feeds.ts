@@ -196,8 +196,8 @@ export const FEEDS: Feed[] = [
     updates: "daily",
     updatesNote: "When a job is posted",
     check: "weekly",
-    evidence: "open",
-    evidenceNote: "Crawl test open. ~1,250 pages a run, 5,000+ credits a month",
+    evidence: "measured",
+    evidenceNote: "20 of 20 load. Visa wording only in the ads: ~11k–16k credits a month for the full list",
   },
   {
     id: "nfia-news",
@@ -211,8 +211,8 @@ export const FEEDS: Feed[] = [
     updates: "weekly",
     updatesNote: "As it happens",
     check: "weekly",
-    evidence: "open",
-    evidenceNote: "A plain request gets a 403. Needs a browser-based crawl",
+    evidence: "measured",
+    evidenceNote: "3 of 4 agency pages load via Firecrawl. ~16 credits a month",
     url: "https://investinholland.com/news/",
   },
   {
@@ -259,7 +259,7 @@ export const FEEDS: Feed[] = [
     updatesNote: "Live",
     check: null,
     evidence: "blocked",
-    evidenceNote: "Terms forbid scraping. One test page to confirm",
+    evidenceNote: "Firecrawl refuses the site (tested 26 Nov)",
     url: "https://www.linkedin.com/jobs/",
   },
 ];
@@ -307,5 +307,5 @@ export const EVIDENCE_LABEL: Record<Evidence, string> = {
   docs: "Provider docs",
   assumption: "Assumption",
   open: "Test open",
-  blocked: "Expected blocked",
+  blocked: "Blocked",
 };
