@@ -1,93 +1,49 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { cn } from "cn";
-import { SOURCE_LIST, UPDATED } from "@/data/market";
+import { usePathname } from "next/navigation";
+import { Activity, Ban, Building2, House, ListChecks, SlidersHorizontal } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-const TABS = [
-  { key: "overview", label: "Overview", href: "/" },
-  { key: "how", label: "How it works", href: "/how-it-works" },
-  { key: "sources", label: "Data sources", href: "/sources" },
-  { key: "workflow", label: "Workflow", href: "/workflow" },
-  { key: "companies", label: "Companies", href: "/companies" },
-  { key: "radar", label: "This week", href: "/radar" },
-] as const;
+const NAV = [
+  { href: "/", label: "Overview", icon: House },
+  { href: "/list", label: "Monday list", icon: ListChecks },
+  { href: "/signals", label: "Signals", icon: Activity },
+  { href: "/companies", label: "Companies", icon: Building2 },
+  { href: "/signal-types", label: "Signal setup", icon: SlidersHorizontal },
+  { href: "/exclusions", label: "Exclusions", icon: Ban },
+];
 
-type Hero = { eyebrow: string; title: string; aside: string; lede: string };
-
-const DEFAULT_HERO: Hero = {
-  eyebrow: "Market size · Netherlands",
-  title: "How many companies can we sell to?",
-  aside: "Three sources, one scale.",
-  lede: "The sales slide, Amplemarket's database, and an estimate built from IND, Belastingdienst and CBS data, side by side.",
-};
-
-export function Shell({
-  active,
-  hero = DEFAULT_HERO,
-  children,
-}: {
-  active: (typeof TABS)[number]["key"];
-  hero?: Hero;
-  children: React.ReactNode;
-}) {
+export function Sidebar({ footer }: { footer: React.ReactNode }) {
+  const path = usePathname();
+  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
-    <div className="relative overflow-x-clip">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[720px] [background:var(--wash)]" />
-
-      <main className="relative mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-8">
-        <header className="flex items-center justify-between gap-4">
-          <Image src="/logo-settly.svg" alt="Settly" width={98} height={30} priority className="h-[30px] w-auto" />
-          <span className="eyebrow rounded-full border border-border bg-card/70 px-3 py-1.5 backdrop-blur">Radar · {UPDATED}</span>
-        </header>
-
-        <div className="mt-16 max-w-3xl sm:mt-20">
-          <p className="eyebrow !text-brand">{hero.eyebrow}</p>
-          <h1 className="mt-3 text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] sm:text-[60px]">
-            {hero.title} <span className="text-faint">{hero.aside}</span>
-          </h1>
-          <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-muted-foreground">{hero.lede}</p>
-        </div>
-
-        <nav aria-label="Dashboard views" className="sticky top-3 z-10 mt-10 mb-10 w-fit max-w-full">
-          <ul className="flex overflow-x-auto [scrollbar-width:none] rounded-full border border-border bg-card/85 p-1 shadow-[var(--shadow-card)] backdrop-blur">
-            {TABS.map((t) => (
-              <li key={t.key}>
-                <Link
-                  href={t.href}
-                  scroll={false}
-                  aria-current={active === t.key ? "page" : undefined}
-                  className={cn(
-                    "block whitespace-nowrap rounded-full px-4 py-2 text-[15px] sm:px-5 font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
-                    active === t.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-strong",
-                  )}
-                >
-                  {t.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        {children}
-
-        <footer className="mt-24 border-t border-border pt-6 text-xs leading-relaxed text-muted-foreground">
-          <p className="eyebrow">Sources</p>
-          <ul className="mt-3 space-y-1">
-            {SOURCE_LIST.map((s) => (
-              <li key={s.label}>
-                {s.url ? (
-                  <a href={s.url} className="underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground" target="_blank" rel="noreferrer">
-                    {s.label}
-                  </a>
-                ) : (
-                  s.label
+    <aside className="border-line lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r">
+      <div className="flex items-center gap-3 px-4 pt-5 pb-3 lg:px-5 lg:pb-6">
+        <Image src="/logo-settly.svg" alt="Settly" width={82} height={25} priority className="h-[22px] w-auto" />
+        <span className="font-display text-[14px] font-semibold text-ink-3">Radar</span>
+      </div>
+      <nav aria-label="Radar" className="overflow-x-auto px-3 [scrollbar-width:none] lg:px-3">
+        <ul className="flex gap-1 lg:flex-col">
+          {NAV.map(({ href, label, icon: Icon }, i) => (
+            <li key={href} className={cn(i === 4 && "lg:mt-3 lg:border-t lg:border-line lg:pt-3")}>
+              <Link
+                href={href}
+                aria-current={active(href) ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-2.5 whitespace-nowrap rounded-[9px] px-2.5 py-2 text-[13.5px] transition-colors duration-150",
+                  active(href) ? "bg-shell-deep font-medium text-ink" : "text-ink-2 hover:bg-white/70",
                 )}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4">Company-level data only. No personal contact data is stored. Full method: research/tam-sam-som.md.</p>
-        </footer>
-      </main>
-    </div>
+              >
+                <Icon aria-hidden className="size-4 shrink-0 text-ink-3" strokeWidth={1.7} />
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="hidden px-5 pb-5 lg:mt-auto lg:block">{footer}</div>
+    </aside>
   );
 }

@@ -6,11 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "/opt/homebrew/opt/node@24/bin/node --test lib/*.test.ts",
+    "load": "/opt/homebrew/opt/node@24/bin/node scripts/load-run.ts",
+    "load:base": "/opt/homebrew/opt/node@24/bin/node scripts/load-base.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@phosphor-icons/react": "^2.1.10",
+    "@supabase/supabase-js": "^2.109.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
     "lucide-react": "^1.80.0",

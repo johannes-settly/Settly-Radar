@@ -92,6 +92,16 @@
 - [ ] Schedule the IND check + list rebuild for Monday 07:00 once the manual run has worked for two weeks
 - [ ] Update PRODUCT.md: the dashboard now writes to Amplemarket, no longer read-only
 
+## Radar v2: Signal setup (phase 1 of 3, 4 Dec)
+- [x] Signal setup page (/signal-types): per custom signal its source, method, Duo agent, last run, hits, latest detections; tune live / strength / half-life / weekly cap / detector settings
+- [x] Weekly run (`07_radar_week.py`) reads signal config from Supabase, falls back to the old hard-coded values (regression: identical output with defaults)
+- [x] `npm run load` no longer overwrites tuning in `signal_types`; logs one `signal_runs` row per detector
+- [x] Applied `20261204100000_signal_config.sql`, seeded weekly caps, `npm run load` logged 9 detector runs; save tested end to end (4 Dec)
+- [ ] S02 visa ad finds 0 in the last run: check the keyword list against real ads
+- [ ] Weekly cap is stored but nothing reads it yet: use it when sending to Duo agents (phase 3 backfill)
+- [ ] Phase 2: Targets page with Duo picks read from sequence names + reply webhook
+- [ ] Phase 3: Monday backfill to 100 companies per rep per week
+
 ## Data sources and signals (see `research/data-sources-and-signals.md`)
 - [x] Map the 22 sales signals (S01–S22) to a best source, check frequency and who detects it
 - [x] Measure the IND register: one public page, plain download, 13,089 rows, updated monthly (first snapshot in `data/raw/`)
