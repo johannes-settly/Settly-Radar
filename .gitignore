@@ -6,3 +6,4 @@ data/*
 
 docs/transcripts/*
 !docs/transcripts/README.md
+.vercel

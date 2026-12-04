@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { authClient, isAdmin } from "@/lib/admins";
 
-const PUBLIC = ["/login", "/auth/"];
+const PUBLIC = ["/login", "/auth/", "/api/cron/"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

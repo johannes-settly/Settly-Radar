@@ -1,5 +1,12 @@
 import { nameKey } from "./base.ts";
 
+// Example sequences Amplemarket creates in every workspace.
+const TEMPLATES = new Set(["getting started with ai copy", "branched multi-channel sequence"]);
+
+export function isTemplate(name: string) {
+  return TEMPLATES.has(name.trim().toLowerCase());
+}
+
 export type ParsedSequence = { origin: "duo" | "manual"; company: string | null; reason: string | null };
 
 // Duo names its sequences "Company, Person – reason". Only company and reason are kept.

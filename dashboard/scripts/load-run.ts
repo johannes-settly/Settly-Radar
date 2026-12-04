@@ -116,7 +116,7 @@ type Check = <T>(label: string, r: { error: { message: string } | null; data?: T
 
 async function logDetectors(db: Db, t: ReturnType<typeof transformRun>, runId: number, week: string, check: Check) {
   const manifest = await readFile(path.join(ROOT, "data", "snapshots", week, "manifest.json"), "utf8").then(JSON.parse, () => null);
-  const types = check<{ kind: string | null; live: boolean }[]>("signal_types", await db.from("signal_types").select("kind,live")) ?? [];
+  const types = check<{ kind: string | null; live: boolean; tool: string }[]>("signal_types", await db.from("signal_types").select("kind,live,tool")) ?? [];
   const firstSeen = new Map<string, number>();
   for (let from = 0; ; from += 1000) {
     const page = check<{ kind: string }[]>("signals", await db.from("signals").select("kind").eq("first_run_id", runId).range(from, from + 999)) ?? [];
@@ -132,7 +132,7 @@ async function logDetectors(db: Db, t: ReturnType<typeof transformRun>, runId: n
     return hits.length ? hits.join(", ") : null;
   };
   const rows = types
-    .filter((s) => s.kind)
+    .filter((s) => s.kind && s.tool !== "Amplemarket")
     .map((s) => {
       const kind = s.kind!;
       const n = found.get(kind) ?? 0;

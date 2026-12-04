@@ -98,7 +98,9 @@
 - [x] `npm run load` no longer overwrites tuning in `signal_types`; logs one `signal_runs` row per detector
 - [x] Applied `20261204100000_signal_config.sql`, seeded weekly caps, `npm run load` logged 9 detector runs; save tested end to end (4 Dec)
 - [ ] S02 visa ad finds 0 in the last run: check the keyword list against real ads
-- [ ] Weekly cap is stored but nothing reads it yet: use it when sending to Duo agents (phase 3 backfill)
+- [x] Weekly cap is read by the Duo push (`lib/duo-push.ts`): max per agent per week, 90-day skip, exclusions and cooldown respected (4 Dec)
+- [x] Sunday push: `/api/cron/duo` + `vercel.json` cron (Sun 08:00 and 09:00 UTC, the route only runs at 10:00 Amsterdam); manual: `npm run push:duo -- [--dry-run] [--test] [--only S01]` (4 Dec)
+- [ ] Deploy the dashboard to Vercel with CRON_SECRET and the .env keys, so the Sunday cron runs
 - [x] Phase 2: Targets page replaces Companies (/companies): ranked by priority, +0.1 when Radar and Duo both flag; filters for state, source, owner; Sync Amplemarket button; Duo card on the company page (4 Dec)
 - [x] Amplemarket sync (`npm run sync:amplemarket`, or the button): reads Duo picks from sequence names (company and reason only, no person names), adds unmatched companies as Duo only; dry run 69 sequences, 41 Duo, 27 matched, 14 new
 - [ ] Apply `20261204130000_amplemarket_sync.sql` (not in the DB yet on 4 Dec), then run the first real sync

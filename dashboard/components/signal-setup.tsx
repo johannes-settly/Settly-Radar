@@ -3,18 +3,21 @@
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { ArrowUpRight, ChevronDown, ExternalLink } from "lucide-react";
-import { saveSignal, type SignalPatch } from "@/app/(app)/signal-types/actions";
+import { saveSignal, testDuo, type SignalPatch } from "@/app/(app)/signal-types/actions";
+import { AGENT_PROMPT, SHARED_PROMPT, setupSteps } from "@/lib/duo-setup";
 import { SignalChip, btn } from "@/components/ledger";
 import { date, num } from "@/lib/format";
 import type { SignalConfig } from "@/lib/signal-config";
-import { SETTING_FIELDS, type SettingField } from "@/lib/signal-types";
+import { DUO_WEBHOOK_ENV, SETTING_FIELDS, type SettingField } from "@/lib/signal-types";
 import { cn } from "@/lib/utils";
+import { stageOf, type Stage } from "@/lib/signal-stage";
 
 const COLS = "xl:grid-cols-[52px_minmax(0,1fr)_172px_108px_64px_64px_64px_32px]";
 
 export function SignalSetup({ configs, canSave }: { configs: SignalConfig[]; canSave: boolean }) {
   const custom = configs.filter((c) => c.lane === "custom").sort((a, b) => Number(b.live) - Number(a.live) || b.hitsTotal - a.hitsTotal);
-  const duo = configs.filter((c) => c.lane === "duo");
+  const byStage = (st: Stage) => custom.filter((c) => stageOf(c) === st);
+  const duo = configs.filter((c) => c.lane === "duo").sort((a, b) => Number(duoActive(b)) - Number(duoActive(a)));
   const planned = configs.filter((c) => c.lane === "planned");
   const [open, setOpen] = useState<string | null>(null);
 
@@ -31,7 +34,7 @@ export function SignalSetup({ configs, canSave }: { configs: SignalConfig[]; can
           <h2 id="custom-h" className="text-[17px] font-semibold tracking-[-0.01em]">
             Radar detects
           </h2>
-          <p className="text-[13px] text-ink-3">Settly&apos;s own signals. Open a row to see how it works and tune it.</p>
+          <p className="text-[13px] text-ink-3">Open a row to see how it works, tune it or set it up.</p>
         </div>
         <div role="row" className={cn("hidden border-y border-line bg-shell/60 px-3 py-2 font-display text-[11.5px] font-medium text-ink-3 xl:grid", COLS)}>
           <span className="pl-1">Live</span>
@@ -43,11 +46,26 @@ export function SignalSetup({ configs, canSave }: { configs: SignalConfig[]; can
           <span className="text-right">Half-life</span>
           <span />
         </div>
-        <ul>
-          {custom.map((c) => (
-            <SignalRow key={c.code} c={c} canSave={canSave} open={open === c.code} onToggle={() => setOpen(open === c.code ? null : c.code)} />
-          ))}
-        </ul>
+        {STAGES.map(({ stage, title, note }) => {
+          const rows = byStage(stage);
+          if (!rows.length) return null;
+          return (
+            <div key={stage}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line bg-shell/60 px-5 py-2.5">
+                <h3 className={cn("flex items-center gap-2 font-display text-[13px] font-semibold", stage === "waiting" ? "text-ink-3" : "text-ink")}>
+                  <span aria-hidden className={cn("size-2 rounded-full", { live: "bg-forest", configured: "border-[1.5px] border-forest-mid", waiting: "border-[1.5px] border-ink-4" }[stage])} />
+                  {title} · {rows.length}
+                </h3>
+                <p className="text-[12px] text-ink-3">{note}</p>
+              </div>
+              <ul>
+                {rows.map((c) => (
+                  <SignalRow key={c.code} c={c} canSave={canSave} open={open === c.code} onToggle={() => setOpen(open === c.code ? null : c.code)} />
+                ))}
+              </ul>
+            </div>
+          );
+        })}
       </section>
 
       <section className="card min-w-0 p-5" aria-labelledby="duo-h">
@@ -55,16 +73,29 @@ export function SignalSetup({ configs, canSave }: { configs: SignalConfig[]; can
           <h2 id="duo-h" className="text-[17px] font-semibold tracking-[-0.01em]">
             Amplemarket Duo watches
           </h2>
-          <p className="text-[13px] text-ink-3">Set up in Amplemarket, not here. Duo has no read API: picks show up after a rep starts a sequence and the sync runs.</p>
+          <p className="max-w-[62ch] text-[13px] text-ink-3">Set up in Amplemarket, not here. Duo has no read API: picks show up after a rep starts a sequence and the sync runs. Greyed out means inactive: no picks have come in yet.</p>
         </div>
         <ul className="grid gap-x-6 sm:grid-cols-2">
-          {duo.map((c) => (
-            <li key={c.code} className="flex items-center gap-3 border-b border-row py-2 text-[13px] last:border-0 sm:[&:nth-last-child(2)]:border-0">
-              <span className="w-9 shrink-0 font-mono text-[11px] text-ink-4">{c.code}</span>
-              <span className="min-w-0 flex-1 truncate text-ink-2">{c.name}</span>
-              <span className="shrink-0 text-[12px] text-ink-3">{c.kind ? (c.hitsTotal ? <Link href={`/signals?type=${encodeURIComponent(c.code)}`} className="font-medium text-forest hover:text-forest-deep">{num(c.hitsTotal)} picks</Link> : "no picks yet") : c.duo_agent}</span>
-            </li>
-          ))}
+          {duo.map((c) => {
+            const active = duoActive(c);
+            return (
+              <li key={c.code} className="flex items-center gap-3 border-b border-row py-2 text-[13px] last:border-0 sm:[&:nth-last-child(2)]:border-0">
+                <span className={cn("w-9 shrink-0 font-mono text-[11px]", active ? "text-ink-4" : "text-ink-4/70")}>{c.code}</span>
+                <span className={cn("min-w-0 flex-1 truncate", active ? "text-ink-2" : "text-ink-4")}>{c.name}</span>
+                {active ? (
+                  <Link href={`/signals?type=${encodeURIComponent(c.code)}`} className="flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-forest hover:text-forest-deep">
+                    <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                    {num(c.hitsTotal)} picks
+                  </Link>
+                ) : (
+                  <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-ink-4">
+                    <span aria-hidden className="size-1.5 rounded-full border border-current" />
+                    Inactive
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
 
@@ -97,6 +128,8 @@ function SignalRow({ c, canSave, open, onToggle }: { c: SignalConfig; canSave: b
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const panelId = useId();
+  const ready = isReady(c);
+  const on = live && ready;
 
   const flip = () => {
     const next = !live;
@@ -115,7 +148,7 @@ function SignalRow({ c, canSave, open, onToggle }: { c: SignalConfig; canSave: b
     <li className={cn("border-b border-row last:border-0", open && "bg-shell/40")}>
       <div className={cn("grid grid-cols-[52px_minmax(0,1fr)_32px] items-center px-3", COLS)}>
         <div className="pl-1">
-          <Switch checked={live} disabled={!canSave || pending} onChange={flip} label={`${c.name} live`} />
+          <Switch checked={on} disabled={!ready || !canSave || pending} onChange={flip} label={ready ? `${c.name} live` : `${c.name}: set up the Duo agent first`} />
         </div>
         <button
           type="button"
@@ -126,26 +159,28 @@ function SignalRow({ c, canSave, open, onToggle }: { c: SignalConfig; canSave: b
         >
           <span className="min-w-0">
             <span className="flex items-center gap-2">
-              <SignalChip grp={c.grp}>{c.code}</SignalChip>
-              <span className={cn("min-w-0 font-display text-[14px] font-semibold leading-snug xl:truncate", live ? "text-ink" : "text-ink-3")}>{c.name}</span>
+              <span className={cn(!ready && "opacity-55 grayscale")}>
+                <SignalChip grp={c.grp}>{c.code}</SignalChip>
+              </span>
+              <span className={cn("min-w-0 font-display text-[14px] font-semibold leading-snug xl:truncate", on ? "text-ink" : "text-ink-3")}>{c.name}</span>
             </span>
-            <span className="mt-0.5 block text-[12px] text-ink-3 xl:truncate">{c.source}</span>
+            <span className={cn("mt-0.5 block text-[12px] xl:truncate", ready ? "text-ink-3" : "text-ink-4")}>{c.source}</span>
             <span className="mt-1 flex flex-wrap gap-x-3 font-mono text-[11.5px] text-ink-3 tabular xl:hidden">
               <span>{c.lastRun ? date(c.lastRun.at, false) : "never run"}</span>
               <span>{num(c.hitsLastRun)} found</span>
               <span>
                 {c.strength.toFixed(2)} · {c.half_life_days} d
               </span>
-              <span>{c.duo ? c.duo.name.replace("Settly · ", "") : "no Duo agent"}</span>
+              <span>{c.duo ? `${c.duo.name.replace("Settly · ", "")}${c.duo.connected ? "" : " · waiting for setup"}` : "scoring only"}</span>
             </span>
           </span>
           <span className="hidden min-w-0 xl:block">
-            <DuoCell duo={c.duo} cap={c.weekly_cap ?? null} />
+            <DuoCell duo={c.duo} cap={c.weekly_cap ?? null} live={live} />
           </span>
           <span className="hidden xl:block">
             <LastRun c={c} />
           </span>
-          <span className="hidden text-right font-mono text-[13px] tabular text-ink xl:block">{num(c.hitsLastRun)}</span>
+          <span className={cn("hidden text-right font-mono text-[13px] tabular xl:block", ready ? "text-ink" : "text-ink-3")}>{num(c.hitsLastRun)}</span>
           <span className="hidden text-right font-mono text-[13px] tabular text-ink-2 xl:block">{c.strength.toFixed(2)}</span>
           <span className="hidden text-right font-mono text-[13px] tabular text-ink-2 xl:block">{c.half_life_days} d</span>
           <span className="grid place-items-center">
@@ -163,15 +198,40 @@ function SignalRow({ c, canSave, open, onToggle }: { c: SignalConfig; canSave: b
   );
 }
 
-function DuoCell({ duo, cap }: { duo: SignalConfig["duo"]; cap: number | null }) {
-  if (!duo) return <span className="text-[12.5px] text-ink-4">Not sent to Duo</span>;
+const STAGES: { stage: Stage; title: string; note: string }[] = [
+  { stage: "live", title: "Live", note: "Connected to Amplemarket and already pushing to its Duo agent." },
+  { stage: "configured", title: "Configured", note: "Runs in the weekly run. Not pushing to Amplemarket yet, or only used for scoring." },
+  { stage: "waiting", title: "Waiting to be configured", note: "Off until its Duo agent exists in Amplemarket. Open a row for the steps." },
+];
+
+function isReady(c: SignalConfig) {
+  return !c.duo || c.duo.connected;
+}
+
+function duoActive(c: SignalConfig) {
+  return Boolean(c.kind && c.hitsTotal > 0);
+}
+
+function DuoCell({ duo, cap, live }: { duo: SignalConfig["duo"]; cap: number | null; live: boolean }) {
+  if (!duo)
+    return (
+      <span className="block text-[12.5px] text-ink-3">
+        Scoring only
+        <span className="block text-[11.5px] text-ink-4">Weighs in the Monday list</span>
+      </span>
+    );
+  const state = !duo.connected ? "off" : live ? "on" : "paused";
+  const capText = cap != null ? `${cap}/wk` : "no cap";
   return (
     <span className="block min-w-0">
       <span className="block truncate text-[12.5px] text-ink-2">{duo.name.replace("Settly · ", "")}</span>
-      <span className={cn("mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11.5px]", duo.connected ? "text-forest-mid" : "text-amber")}>
-        <span aria-hidden className="size-1.5 rounded-full bg-current" />
-        {duo.connected ? "Connected" : "No webhook"}
-        {cap != null ? <span className="text-ink-4">· {cap}/wk</span> : null}
+      <span className={cn("mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11.5px]", { on: "text-forest-mid", paused: "text-ink-3", off: "text-ink-3" }[state])}>
+        <span aria-hidden className={cn("size-1.5 rounded-full", state === "on" ? "bg-current" : "border border-current")} />
+        {{ on: "Connected", paused: "Paused", off: "Waiting for setup" }[state]}
+        <span className="text-ink-4">· {capText}</span>
+      </span>
+      <span className="block truncate text-[11.5px] text-ink-4">
+        {state === "off" ? "No agent in Amplemarket yet" : state === "paused" ? "Switched off, not pushed" : duo.lastPush ? `Pushed ${date(duo.lastPush.at, false)} · ${num(duo.lastPush.sent)} sent` : "First push Sun 10:00"}
       </span>
     </span>
   );
@@ -235,6 +295,7 @@ function Panel({ id, c, canSave }: { id: string; c: SignalConfig; canSave: boole
   return (
     <div id={id} className="reveal grid gap-6 border-t border-row px-5 py-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] xl:pl-[68px]">
       <div className="grid min-w-0 content-start gap-5">
+        {c.duo ? c.duo.connected ? <DuoCheck c={c} /> : <DuoSetup c={c} /> : null}
         <div>
           <h3 className="text-[13px] font-semibold text-ink">How it works</h3>
           <p className="mt-1 max-w-[68ch] text-[13.5px] leading-relaxed text-ink-2">{c.method}</p>
@@ -326,6 +387,69 @@ function Panel({ id, c, canSave }: { id: string; c: SignalConfig; canSave: boole
         </p>
       </form>
     </div>
+  );
+}
+
+function DuoSetup({ c }: { c: SignalConfig }) {
+  const agent = c.duo!.name;
+  const env = DUO_WEBHOOK_ENV[agent] ?? "DUO_WEBHOOK_…";
+  const prompt = `${SHARED_PROMPT}\n\n${AGENT_PROMPT[agent] ?? ""}`.trim();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await navigator.clipboard.writeText(prompt);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+  return (
+    <section className="rounded-[12px] border border-line bg-white p-4" aria-label={`Set up ${agent} in Amplemarket`}>
+      <h3 className="text-[13px] font-semibold text-ink">Set up in Amplemarket</h3>
+      <p className="mt-0.5 text-[12.5px] text-ink-3">This signal switches on by itself once the webhook URL is on the server. Until then nothing is sent.</p>
+      <ol className="mt-3 grid gap-2.5">
+        {setupSteps(agent, env).map((step, i) => (
+          <li key={step.title} className="grid grid-cols-[22px_minmax(0,1fr)] gap-x-2 text-[13px]">
+            <span className="grid size-[22px] place-items-center rounded-full bg-shell font-mono text-[11px] text-ink-3 tabular">{i + 1}</span>
+            <span className="min-w-0">
+              <span className="font-medium text-ink">{step.title}.</span> <span className="text-ink-2">{step.body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-3 rounded-[10px] bg-shell/70 p-3">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[12px] font-medium text-ink-2">Prompt for this agent</span>
+          <button type="button" onClick={copy} className={cn(btn.secondary, "h-7 px-2.5 text-[12px]")}>
+            {copied ? "Copied" : "Copy prompt"}
+          </button>
+        </div>
+        <p className="mt-1.5 max-w-[72ch] whitespace-pre-line text-[12.5px] leading-relaxed text-ink-2">{prompt}</p>
+      </div>
+      <p className="mt-3 text-[12.5px] text-ink-3">
+        <span className="font-medium text-ink-2">Check:</span> after the redeploy this row moves to Configured and shows Connected; after its first push it moves to Live. Open it and press Send test: the agent in Amplemarket should show a signal for Example Company within a minute.
+      </p>
+    </section>
+  );
+}
+
+function DuoCheck({ c }: { c: SignalConfig }) {
+  const [state, setState] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  const run = () =>
+    start(async () => {
+      const r = await testDuo(c.code);
+      setState(r.ok ? { tone: "ok", text: `Duo accepted the test at ${new Date(r.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. In Amplemarket, open the agent: a signal for Example Company should show up within a minute.` } : { tone: "error", text: r.error });
+    });
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-line bg-white px-4 py-3" aria-label="Check the Duo connection">
+      <span className="min-w-0 max-w-[60ch]">
+        <span className="block text-[13px] font-semibold text-ink">Check the connection</span>
+        <span aria-live="polite" className={cn("block text-[12.5px]", state?.tone === "error" ? "text-red" : state ? "text-forest-mid" : "text-ink-3")}>
+          {state?.text ?? `Sends one example company (example.com) to ${c.duo!.name}. No real company is sent.`}
+        </span>
+      </span>
+      <button type="button" onClick={run} disabled={pending} className={cn(btn.secondary, "h-8 px-3 text-[13px]")}>
+        {pending ? "Sending…" : "Send test"}
+      </button>
+    </section>
   );
 }
 

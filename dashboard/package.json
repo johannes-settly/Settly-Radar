@@ -10,7 +10,8 @@
     "test": "/opt/homebrew/opt/node@24/bin/node --test lib/*.test.ts",
     "load": "/opt/homebrew/opt/node@24/bin/node scripts/load-run.ts",
     "load:base": "/opt/homebrew/opt/node@24/bin/node scripts/load-base.ts",
-    "sync:amplemarket": "/opt/homebrew/opt/node@24/bin/node scripts/sync-amplemarket.ts"
+    "sync:amplemarket": "/opt/homebrew/opt/node@24/bin/node scripts/sync-amplemarket.ts",
+    "push:duo": "/opt/homebrew/opt/node@24/bin/node scripts/push-duo.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -7,6 +7,7 @@ import { loadTables } from "@/lib/db";
 import { date, num } from "@/lib/format";
 import { latestRun } from "@/lib/queries";
 import { configReady, signalConfigs } from "@/lib/signal-config";
+import { stageOf } from "@/lib/signal-stage";
 
 export const metadata: Metadata = { title: "Signal setup" };
 
@@ -25,7 +26,7 @@ async function Setup() {
   if (!run || loaded.error) return <NoData loaded={loaded} />;
   const configs = signalConfigs(t, run);
   const custom = configs.filter((c) => c.lane === "custom");
-  const live = custom.filter((c) => c.live);
+  const live = custom.filter((c) => stageOf(c) === "live");
   const agents = new Map(custom.filter((c) => c.duo).map((c) => [c.duo!.name, c.duo!.connected]));
   const connected = [...agents.values()].filter(Boolean).length;
   const found = custom.reduce((n, c) => n + c.hitsLastRun, 0);
@@ -43,7 +44,7 @@ async function Setup() {
       />
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-line bg-line sm:grid-cols-4">
         {[
-          ["Live custom signals", `${live.length} of ${custom.length}`],
+          ["Live in Amplemarket", `${live.length} of ${custom.length}`],
           ["Detections, last run", num(found)],
           ["Detections, all time", num(custom.reduce((n, c) => n + c.hitsTotal, 0))],
           ["Duo agents connected", `${connected} of ${agents.size}`],

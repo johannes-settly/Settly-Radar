@@ -11,7 +11,7 @@ export type SignalConfig = SignalTypeRow & {
   hitsLastRun: number;
   lastRun: { at: string; found: number; fresh: number | null; status: SignalRunRow["status"]; input: string | null } | null;
   recent: { id: number; companyId: string; company: string; label: string; date: string; url: string | null }[];
-  duo: { name: string; connected: boolean } | null;
+  duo: { name: string; connected: boolean; lastPush: { at: string; sent: number } | null } | null;
 };
 
 const INPUT_FILE: Record<string, (week: string) => string> = {
@@ -38,6 +38,14 @@ export function signalConfigs(t: Tables, run: RunRecord | null): SignalConfig[] 
   for (const s of t.signals) byKind.set(s.kind, [...(byKind.get(s.kind) ?? []), s]);
   const runs = new Map<string, SignalRunRow>();
   for (const r of [...t.signal_runs].sort((a, b) => a.ran_at.localeCompare(b.ran_at))) runs.set(r.kind, r);
+  const duoPushes = new Map<string, { at: string; sent: number }>();
+  for (const p of t.pushes) {
+    if (p.channel !== "duo" || !p.list_name) continue;
+    const day = p.pushed_at.slice(0, 10);
+    const prev = duoPushes.get(p.list_name);
+    if (!prev || day > prev.at.slice(0, 10)) duoPushes.set(p.list_name, { at: p.pushed_at, sent: 1 });
+    else if (day === prev.at.slice(0, 10)) duoPushes.set(p.list_name, { at: p.pushed_at > prev.at ? p.pushed_at : prev.at, sent: prev.sent + 1 });
+  }
   const rows = t.signal_types.length ? t.signal_types : SIGNAL_TYPES;
 
   return rows.map((row) => {
@@ -63,7 +71,11 @@ export function signalConfigs(t: Tables, run: RunRecord | null): SignalConfig[] 
       .map((s) => ({ id: s.id, companyId: s.company_id, company: shortName(companies.get(s.company_id) ?? s.company_id), label: s.label, date: s.detected_at, url: s.source_url }));
     const lane = laneOf(merged);
     const duo = merged.duo_agent
-      ? { name: merged.duo_agent, connected: lane === "custom" ? Boolean(process.env[DUO_WEBHOOK_ENV[merged.duo_agent] ?? ""]) : false }
+      ? {
+          name: merged.duo_agent,
+          connected: lane === "custom" ? Boolean(process.env[DUO_WEBHOOK_ENV[merged.duo_agent] ?? ""]) : false,
+          lastPush: lane === "custom" ? duoPushes.get(merged.duo_agent) ?? null : null,
+        }
       : null;
     return { ...merged, lane, settings, hitsTotal: signals.length, hitsLastRun: inRun.length, lastRun, recent, duo };
   });

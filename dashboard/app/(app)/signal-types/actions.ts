@@ -4,6 +4,8 @@ import { currentAdmin } from "@/lib/auth";
 import { updateTag } from "next/cache";
 import { RADAR_TAG, supabaseClient, supabaseConfigured } from "@/lib/db";
 import { checkPatch, type SignalPatch } from "@/lib/signal-patch";
+import { postSignal, samplePayload, weekOf } from "@/lib/duo-push";
+import { DUO_WEBHOOK_ENV, SIGNAL_TYPES } from "@/lib/signal-types";
 
 export type { SignalPatch };
 
@@ -21,4 +23,21 @@ export async function saveSignal(code: string, patch: SignalPatch): Promise<Save
   }
   updateTag(RADAR_TAG);
   return { ok: true, updatedAt: (data as { updated_at: string }).updated_at };
+}
+
+export type TestResult = { ok: true; at: string } | { ok: false; error: string };
+
+export async function testDuo(code: string): Promise<TestResult> {
+  if (!(await currentAdmin())) return { ok: false, error: "Sign in as a Radar admin first." };
+  const type = SIGNAL_TYPES.find((t) => t.code === code);
+  const env = type?.duo_agent ? DUO_WEBHOOK_ENV[type.duo_agent] : undefined;
+  if (!type?.kind || !env) return { ok: false, error: "This signal has no Duo agent." };
+  const url = process.env[env];
+  if (!url) return { ok: false, error: `${env} is not set on this server.` };
+  try {
+    await postSignal(url, samplePayload(type.kind, weekOf(new Date())));
+    return { ok: true, at: new Date().toISOString() };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "The test did not reach Duo." };
+  }
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { duoKind, matchCompany, ownerName, parseSequence } from "./amplemarket.ts";
-import { repEmail } from "./amplemarket.ts";
+import { isTemplate, repEmail } from "./amplemarket.ts";
 
 test("parseSequence reads Duo names and never keeps the person", () => {
   assert.deepEqual(parseSequence("Huawei, Peng Guanglu – Company was recently in the news"), { origin: "duo", company: "Huawei", reason: "Company was recently in the news" });
@@ -58,4 +58,10 @@ test("repEmail finds a rep's Amplemarket login by first name", () => {
   assert.equal(repEmail("Paul", users), "paul@settly.example");
   assert.equal(repEmail("Mahshad", users), "m@settly.example");
   assert.equal(repEmail("Johannes", users), null);
+});
+
+test("isTemplate spots Amplemarket's example sequences only", () => {
+  assert.equal(isTemplate("Getting Started with AI Copy"), true);
+  assert.equal(isTemplate(" Branched Multi-Channel Sequence "), true);
+  assert.equal(isTemplate("Settly | International Relocation Outreach"), false);
 });

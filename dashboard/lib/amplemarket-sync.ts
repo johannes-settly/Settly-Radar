@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { companyIndex, duoKind, matchCompany, ownerName, parseSequence } from "./amplemarket.ts";
+import { companyIndex, duoKind, isTemplate, matchCompany, ownerName, parseSequence } from "./amplemarket.ts";
 
 const API = "https://api.amplemarket.com";
 
@@ -36,7 +36,7 @@ function check(label: string, r: { error: { message: string } | null }) {
 }
 
 export async function syncAmplemarket(db: SupabaseClient, apiKey: string, { dryRun = false } = {}): Promise<SyncSummary> {
-  const [sequences, users] = await Promise.all([getAll<Sequence>(apiKey, "/sequences?page[size]=20", "sequences"), getAll<User>(apiKey, "/users", "users")]);
+  const [sequences, users] = await Promise.all([getAll<Sequence>(apiKey, "/sequences?page[size]=20", "sequences").then((all) => all.filter((s) => !isTemplate(s.name))), getAll<User>(apiKey, "/users", "users")]);
   const companies = await selectAll<{ id: string; name: string; origins: string[] }>(db, "companies", "id,name,origins");
   const types = await selectAll<{ kind: string | null; strength: number; half_life_days: number }>(db, "signal_types", "kind,strength,half_life_days");
   const typeOf = new Map(types.filter((t) => t.kind).map((t) => [t.kind!, t]));
