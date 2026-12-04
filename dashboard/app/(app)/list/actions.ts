@@ -1,5 +1,6 @@
 "use server";
 
+import { currentAdmin } from "@/lib/auth";
 import { updateTag } from "next/cache";
 import { repEmail } from "@/lib/amplemarket";
 import { getAll } from "@/lib/amplemarket-sync";
@@ -37,6 +38,7 @@ async function prepare(owner: string) {
 }
 
 export async function previewPush(owner: string): Promise<PushPreview> {
+  if (!(await currentAdmin())) return { ok: false, error: "Sign in as a Radar admin first." };
   const p = await prepare(owner);
   if ("error" in p) return { ok: false, error: p.error! };
   const n = (lane: string) => p.rep.toPush.filter((i) => i.lane === lane).length;
@@ -44,6 +46,7 @@ export async function previewPush(owner: string): Promise<PushPreview> {
 }
 
 export async function pushRep(owner: string): Promise<PushResult> {
+  if (!(await currentAdmin())) return { ok: false, error: "Sign in as a Radar admin first." };
   const p = await prepare(owner);
   if ("error" in p) return { ok: false, error: p.error! };
   const { cfg, plan, rep, listName } = p;

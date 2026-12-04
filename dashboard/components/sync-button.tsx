@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { RefreshCw } from "lucide-react";
-import { syncNow, type SyncResult } from "@/app/companies/actions";
+import { syncNow, type SyncResult } from "@/app/(app)/companies/actions";
 import { btn } from "@/components/ledger";
 import { date } from "@/lib/format";
 import { cn } from "@/lib/utils";

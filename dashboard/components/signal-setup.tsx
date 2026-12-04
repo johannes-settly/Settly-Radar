@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { ArrowUpRight, ChevronDown, ExternalLink } from "lucide-react";
-import { saveSignal, type SignalPatch } from "@/app/signal-types/actions";
+import { saveSignal, type SignalPatch } from "@/app/(app)/signal-types/actions";
 import { SignalChip, btn } from "@/components/ledger";
 import { date, num } from "@/lib/format";
 import type { SignalConfig } from "@/lib/signal-config";
