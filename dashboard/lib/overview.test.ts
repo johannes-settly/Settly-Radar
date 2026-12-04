@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Plan, PlanItem } from "./backfill.ts";
-import { buildRadar, sectorOf, signalsByWeek, weekFlow } from "./overview.ts";
+import { buildRadar, readyAt, sectorOf, weekPulse } from "./overview.ts";
 import type { Target, TargetSignal } from "./targets.ts";
-import type { CompanyRow, SignalTypeRow, Tables } from "./types.ts";
+import type { CompanyRow, RunRowRecord, SignalTypeRow, Tables } from "./types.ts";
 
 const asOf = "2026-12-04";
 
@@ -90,16 +90,44 @@ test("approaching: re-engage due within 28 days and unsequenced Duo-only compani
   assert.equal(by.duoseq, undefined);
 });
 
-test("signalsByWeek counts live signals per sector this week and last week", () => {
-  const s = (kind: string, detected_at: string, source?: "radar" | "amplemarket") => ({ id: 1, company_id: "c", kind, label: "", strength: 0.5, half_life_days: 30, detected_at, source_url: null, source }) as unknown as Tables["signals"][number];
-  const t = tables({ signals: [s("s01", "2026-12-01"), s("s01", "2026-12-03"), s("s01", "2026-11-25"), s("d03", "2026-12-02", "amplemarket"), s("s05", "2026-12-02"), s("s03", "2026-11-29")] });
-  const w = Object.fromEntries(signalsByWeek(t, asOf).map((x) => [x.sector, [x.now, x.prev]]));
-  assert.deepEqual(w, { sponsor: [2, 1], hiring: [0, 1], duo: [1, 0], reengage: [0, 0] });
+test("weekPulse counts live signals per day and per type, against the same days last week", () => {
+  const s = (kind: string, detected_at: string, company_id = "c", source?: "radar" | "amplemarket") => ({ id: 1, company_id, kind, label: "", strength: 0.5, half_life_days: 30, detected_at, source_url: null, source }) as unknown as Tables["signals"][number];
+  const t = tables({
+    signals: [
+      s("s01", "2026-12-01", "a"),
+      s("s01", "2026-12-03", "b"),
+      s("s01", "2026-11-25"),
+      s("s01", "2026-11-28"),
+      s("d03", "2026-12-02", "a", "amplemarket"),
+      s("s05", "2026-12-02"),
+      s("s03", "2026-11-24"),
+      s("s03", "2026-11-23"),
+    ],
+  });
+  const w = weekPulse(t, asOf);
+  assert.equal(w.weekOf, "2026-11-30");
+  assert.deepEqual(w.signals, { now: 3, prev: 3 }, "Saturday 28 Nov is past Friday, so it is not in last week's comparison");
+  assert.equal(w.companies, 2);
+  assert.deepEqual(w.days.map((d) => [d.now, d.prev]), [[0, 1], [1, 1], [1, 1], [1, 0], [0, 0], [null, 1], [null, 0]]);
+  assert.deepEqual(w.types.map((x) => [x.code, x.sector, x.now, x.prev]), [["S01", "sponsor", 2, 1], ["D03", "duo", 1, 0], ["S03", "hiring", 0, 2]]);
 });
 
-test("weekFlow reports detected, ready, plan, pushed and Duo sequences", () => {
-  const s = (company_id: string, detected_at: string) => ({ id: 1, company_id, kind: "s01", label: "", strength: 0.5, half_life_days: 30, detected_at, source_url: null }) as unknown as Tables["signals"][number];
-  const t = tables({ signals: [s("a", "2026-12-01"), s("a", "2026-12-02"), s("b", "2026-11-20")] });
-  const f = Object.fromEntries(weekFlow(t, [target("a", { state: "ready" }), target("b")], plan([item("a", "signal", "Paul", true), item("b", "backfill")]), asOf).map((x) => [x.key, x.value]));
-  assert.deepEqual(f, { detected: 1, ready: 1, plan: 2, pushed: 1, sequenced: 0 });
+test("weekPulse counts companies pushed this week against the same days last week", () => {
+  const p = (company_id: string, pushed_at: string) => ({ id: 1, company_id, run_id: 1, pushed_at, week_of: "", owner: "Paul", list_name: null, amplemarket_list_id: null, channel: "lead_list", type: "signal" }) as Tables["pushes"][number];
+  const t = tables({ pushes: [p("a", "2026-11-30T09:00:00Z"), p("a", "2026-12-01T09:00:00Z"), p("b", "2026-12-04T10:00:00Z"), p("c", "2026-11-23T09:00:00Z"), p("d", "2026-11-28T09:00:00Z")] });
+  assert.deepEqual(weekPulse(t, asOf).pushed, { now: 2, prev: 1 });
+});
+
+test("readyAt rebuilds last week's ready count from the run and data known at that date", () => {
+  const run = (id: number, week_of: string) => ({ id, week_of, rules: "v1", summary: {}, created_at: `${week_of}T06:00:00Z` });
+  const row = (run_id: number, company_id: string, status: RunRowRecord["status"]) => ({ run_id, company_id, lane: "new", status, reason: null, fit: 50, fit_parts: [], timing: 0.5, priority: 0.5, rank: 1, re_rank: null, owner: null, owner_source: null }) as RunRowRecord;
+  const t = tables({
+    companies: ["a", "b", "c"].map((id) => company(id)),
+    runs: [run(1, "2026-11-23"), run(2, "2026-11-30")],
+    run_rows: [row(1, "a", "list"), row(1, "b", "list"), row(1, "c", "wait"), row(2, "a", "list")],
+    pushes: [{ id: 1, company_id: "b", run_id: 2, pushed_at: "2026-12-01T09:00:00Z", week_of: "2026-11-30", owner: "Paul", list_name: null, amplemarket_list_id: null, channel: "lead_list", type: "signal" }],
+  });
+  assert.equal(readyAt(t, "2026-11-27"), 2, "b was pushed after last Friday, so it still counted as ready then");
+  assert.equal(readyAt(t, asOf), 1);
+  assert.equal(readyAt(t, "2026-11-20"), null, "no run yet");
 });

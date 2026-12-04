@@ -29,3 +29,11 @@ export function shortName(name: string) {
 export function plural(n: number, one: string, many = `${one}s`) {
   return `${num(n)} ${n === 1 ? one : many}`;
 }
+
+export function isoWeek(iso: string) {
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7));
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  firstThursday.setUTCDate(firstThursday.getUTCDate() + 3 - ((firstThursday.getUTCDay() + 6) % 7));
+  return 1 + Math.round((d.getTime() - firstThursday.getTime()) / (7 * 86_400_000));
+}

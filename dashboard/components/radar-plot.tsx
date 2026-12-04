@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { btn } from "@/components/ledger";
+import { Change, btn } from "@/components/ledger";
 import {
   SECTOR_META,
   type RadarData,
   type RadarDot,
   type Ring,
   type Sector,
+  type WeekPulse,
 } from "@/lib/overview";
 import { cn } from "@/lib/utils";
 
@@ -92,7 +93,17 @@ function place(dots: RadarDot[]): Placed[] {
 const pingDelay = (angle: number) =>
   `${(((((angle % 360) + 360) % 360) / 360) * SWEEP_S - SWEEP_S).toFixed(3)}s`;
 
-export function RadarPlot({ data, reps }: { data: RadarData; reps: string[] }) {
+const TYPE_ROWS = 7;
+
+export function RadarPlot({
+  data,
+  reps,
+  week,
+}: {
+  data: RadarData;
+  reps: string[];
+  week: WeekPulse;
+}) {
   const placed = useMemo(() => place(data.dots), [data.dots]);
   const [ring, setRing] = useState<Ring | "all">("all");
   const [sector, setSector] = useState<Sector | null>(null);
@@ -420,6 +431,8 @@ export function RadarPlot({ data, reps }: { data: RadarData; reps: string[] }) {
       </div>
 
       <aside className="flex min-w-0 flex-col gap-4 border-t border-line bg-row p-5 lg:border-t-0 lg:border-l">
+        <WeekSignals week={week} />
+        <hr className="border-line" />
         {sel ? (
           <>
             <div>
@@ -527,5 +540,57 @@ export function RadarPlot({ data, reps }: { data: RadarData; reps: string[] }) {
         )}
       </aside>
     </section>
+  );
+}
+
+function WeekSignals({ week }: { week: WeekPulse }) {
+  const shown = week.types.slice(0, TYPE_ROWS);
+  const more = week.types.length - shown.length;
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-[13px] font-semibold">Signals this week</h3>
+        <span className="text-[11.5px] text-ink-4">vs last week</span>
+      </div>
+      {shown.length ? (
+        <ul className="mt-2.5 grid gap-2">
+          {shown.map((x) => (
+            <li
+              key={`${x.code}-${x.sector}`}
+              className="grid grid-cols-[minmax(0,1fr)_auto_56px] items-center gap-2.5 text-[12.5px]"
+            >
+              <span
+                className="flex min-w-0 items-center gap-2"
+                title={`${x.code}: ${x.name}`}
+              >
+                <span
+                  aria-hidden
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ background: SECTOR_META[x.sector].color }}
+                />
+                <span className="truncate text-ink-2">{x.name}</span>
+              </span>
+              <span className="font-mono tabular text-ink">
+                {x.now.toLocaleString("en-GB")}
+              </span>
+              <Change now={x.now} prev={x.prev} className="justify-self-end" />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-[12.5px] text-ink-3">
+          No live signals since Monday or in the same days last week.
+        </p>
+      )}
+      {more > 0 ? (
+        <Link
+          href="/signals"
+          className="mt-2.5 inline-flex items-center gap-1 text-[12px] text-ink-3 underline-offset-4 hover:text-ink hover:underline"
+        >
+          {more} more signal {more === 1 ? "type" : "types"}{" "}
+          <ArrowUpRight aria-hidden className="size-3.5" />
+        </Link>
+      ) : null}
+    </div>
   );
 }

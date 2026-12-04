@@ -1,5 +1,5 @@
 import { type Plan, weekStart } from "./backfill.ts";
-import type { Target, TargetSignal } from "./targets.ts";
+import { buildTargets, type Target, type TargetSignal } from "./targets.ts";
 import { daysBetween } from "./transform.ts";
 import type { Group, Tables } from "./types.ts";
 
@@ -112,39 +112,69 @@ export function buildRadar(t: Tables, targets: Target[], plan: Plan, asOf: strin
   return { dots, counts, bySector, backfill, fresh: all.filter((d) => d.fresh).length };
 }
 
-export type SectorWeek = { sector: Sector; now: number; prev: number };
+export type Delta = { now: number; prev: number | null };
+export type DayCount = { date: string; now: number | null; prev: number };
+export type TypeWeek = { code: string; name: string; sector: Sector; now: number; prev: number };
+export type WeekPulse = { weekOf: string; asOf: string; signals: Delta & { prev: number }; companies: number; days: DayCount[]; types: TypeWeek[]; pushed: Delta };
 
-export function signalsByWeek(t: Tables, asOf: string): SectorWeek[] {
+export const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+export function weekPulse(t: Tables, asOf: string): WeekPulse {
   const types = new Map(t.signal_types.filter((s) => s.kind).map((s) => [s.kind as string, s]));
   const monday = weekStart(asOf);
-  const prevMonday = weekStart(new Date(Date.parse(`${monday}T00:00:00Z`) - 86400000).toISOString().slice(0, 10));
-  const now = zero(SECTORS);
-  const prev = zero(SECTORS);
+  const prevMonday = addDays(monday, -7);
+  const prevAsOf = addDays(asOf, -7);
+  const days: DayCount[] = Array.from({ length: 7 }, (_, i) => ({ date: addDays(monday, i), now: addDays(monday, i) <= asOf ? 0 : null, prev: 0 }));
+  const byType = new Map<string, TypeWeek>();
+  const companies = new Set<string>();
+  const signals = { now: 0, prev: 0 };
+
   for (const s of t.signals) {
     const type = types.get(s.kind);
     if (!type?.live) continue;
     const sector = sectorOf({ grp: type.grp, source: s.source });
     if (!sector) continue;
-    if (s.detected_at >= monday && s.detected_at <= asOf) now[sector]++;
-    else if (s.detected_at >= prevMonday && s.detected_at < monday) prev[sector]++;
+    const d = s.detected_at.slice(0, 10);
+    const thisWeek = d >= monday && d <= asOf;
+    if (!thisWeek && !(d >= prevMonday && d < monday)) continue;
+    const day = days[daysBetween(thisWeek ? monday : prevMonday, d)];
+    const key = `${type.code}:${sector}`;
+    const row = byType.get(key) ?? { code: type.code, name: type.name, sector, now: 0, prev: 0 };
+    byType.set(key, row);
+    if (thisWeek) {
+      day.now!++;
+      row.now++;
+      signals.now++;
+      companies.add(s.company_id);
+    } else {
+      day.prev++;
+      if (d <= prevAsOf) {
+        row.prev++;
+        signals.prev++;
+      }
+    }
   }
-  return SECTORS.map((sector) => ({ sector, now: now[sector], prev: prev[sector] }));
+
+  const pushedIn = (from: string, to: string) => new Set(t.pushes.filter((p) => p.pushed_at.slice(0, 10) >= from && p.pushed_at.slice(0, 10) <= to).map((p) => p.company_id)).size;
+  return {
+    weekOf: monday,
+    asOf,
+    signals,
+    companies: companies.size,
+    days,
+    types: [...byType.values()].filter((x) => x.now || x.prev).sort((a, b) => b.now - a.now || b.prev - a.prev || a.code.localeCompare(b.code)),
+    pushed: { now: pushedIn(monday, asOf), prev: pushedIn(prevMonday, prevAsOf) },
+  };
 }
 
-export type FlowStep = { key: string; label: string; value: number; note: string };
-
-export function weekFlow(t: Tables, targets: Target[], plan: Plan, asOf: string): FlowStep[] {
-  const types = new Map(t.signal_types.filter((s) => s.kind).map((s) => [s.kind as string, s]));
-  const monday = plan.weekOf;
-  const detected = new Set(t.signals.filter((s) => s.detected_at >= monday && s.detected_at <= asOf && types.get(s.kind)?.live).map((s) => s.company_id));
-  const items = plan.reps.flatMap((r) => r.items);
-  const withSignal = items.filter((i) => i.lane !== "backfill");
-  const started = t.amplemarket_sequences.filter((s) => s.created_at.slice(0, 10) >= monday && s.created_at.slice(0, 10) <= asOf);
-  return [
-    { key: "detected", label: "New signal", value: detected.size, note: "Companies with a live signal found since Monday" },
-    { key: "ready", label: "Ready", value: targets.filter((x) => x.state === "ready").length, note: "Pass fit, timing and exclusions in the latest run" },
-    { key: "plan", label: "In this week's plan", value: items.length, note: `${withSignal.length} with a signal or Duo pick, ${items.length - withSignal.length} backfill` },
-    { key: "pushed", label: "Pushed", value: items.filter((i) => i.pushed).length, note: "Sent to Amplemarket as a lead list" },
-    { key: "sequenced", label: "Duo sequences", value: new Set(started.map((s) => s.company_id ?? s.id)).size, note: "Companies a rep started a Duo sequence for this week" },
-  ];
+export function readyAt(t: Tables, asOf: string): number | null {
+  const run = [...t.runs].filter((r) => r.week_of <= asOf).sort((a, b) => b.week_of.localeCompare(a.week_of) || b.id - a.id)[0];
+  if (!run) return null;
+  const known: Tables = {
+    ...t,
+    signals: t.signals.filter((s) => s.detected_at.slice(0, 10) <= asOf),
+    pushes: t.pushes.filter((p) => p.pushed_at.slice(0, 10) <= asOf),
+    amplemarket_sequences: t.amplemarket_sequences.filter((s) => s.created_at.slice(0, 10) <= asOf),
+  };
+  return buildTargets(known, run, asOf).filter((x) => x.state === "ready").length;
 }

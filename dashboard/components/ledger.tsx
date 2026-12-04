@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Group, Status } from "@/lib/types";
 
@@ -165,3 +166,24 @@ export const btn = {
   primary: "press inline-flex h-9 items-center gap-2 rounded-[10px] bg-strong px-3.5 font-display text-[13.5px] font-medium text-white shadow-[0_1px_2px_rgb(38_45_64/.18),0_10px_24px_-12px_rgb(4_70_52/.55)] hover:bg-[#262d40] disabled:opacity-50",
   secondary: "press inline-flex h-9 items-center gap-2 rounded-[10px] border border-line bg-white px-3.5 font-display text-[13.5px] font-medium text-ink hover:bg-row disabled:opacity-50",
 };
+
+export function Change({ now, prev, className }: { now: number; prev: number | null; className?: string }) {
+  if (prev == null) return <span className={cn("text-[11.5px] text-ink-4", className)}>No data last week</span>;
+  const diff = now - prev;
+  const label = prev === 0 ? (now ? "New" : "0%") : `${Math.abs(Math.round((diff / prev) * 100))}%`;
+  const Icon = diff > 0 ? ArrowUp : diff < 0 ? ArrowDown : null;
+  return (
+    <span
+      title={`${now.toLocaleString("en-GB")} now, ${prev.toLocaleString("en-GB")} last week`}
+      className={cn(
+        "inline-flex items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 py-[2px] font-mono text-[11px] font-medium tabular",
+        diff > 0 ? "bg-forest-soft text-forest-deep" : diff < 0 ? "bg-amber-soft text-amber" : "bg-row text-ink-3",
+        className,
+      )}
+    >
+      {Icon ? <Icon aria-hidden strokeWidth={2.5} className="size-3" /> : null}
+      <span className="sr-only">{diff > 0 ? "Up" : diff < 0 ? "Down" : "No change"}</span>
+      {label}
+    </span>
+  );
+}
