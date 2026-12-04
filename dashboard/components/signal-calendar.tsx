@@ -7,15 +7,16 @@ import { cn } from "@/lib/utils";
 
 const FILTERS = [
   ["all", "All"],
-  ["hiring", "Hiring"],
   ["sponsor", "Sponsor"],
+  ["hiring", "Hiring"],
+  ["duo", "Duo"],
   ["reengage", "Re-engage"],
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
 
 const LEVELS = ["#eef0f5", "#c9ecd8", "#8fd3ae", "#3fae7d", "#0f7a54"];
 const level = (n: number) => (n === 0 ? 0 : n < 3 ? 1 : n < 10 ? 2 : n < 50 ? 3 : 4);
-const count = (d: CalendarDay, f: Filter) => (f === "all" ? d.hiring + d.sponsor + d.reengage + d.other : d[f]);
+const count = (d: CalendarDay, f: Filter) => (f === "all" ? d.sponsor + d.hiring + d.duo + d.reengage : d[f]);
 const DAY_LABELS = ["Mon", "", "Wed", "", "Fri", "", ""];
 
 export function SignalCalendar({ days, footer }: { days: CalendarDay[]; footer?: React.ReactNode }) {

@@ -35,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${instrument.variable} ${roboto.variable} ${robotoMono.variable} antialiased`}>
       <body className="min-h-dvh">
-        <div className="mx-auto grid max-w-[1560px] lg:grid-cols-[232px_minmax(0,1fr)]">
+        <div className="mx-auto grid max-w-[1560px] grid-cols-[minmax(0,1fr)] lg:grid-cols-[232px_minmax(0,1fr)]">
           <Suspense fallback={<div className="hidden lg:block" />}>
             <Sidebar
               footer={

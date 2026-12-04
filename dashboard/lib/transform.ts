@@ -209,5 +209,5 @@ export function transformRun(week: RawWeek, pushLog: RawPushLog = { pushes: [] }
   const unknown = [...new Set(signals.map((s) => s.kind))].filter((k) => !kinds.has(k));
   if (unknown.length) throw new Error(`Signal kinds missing from lib/signal-types.ts: ${unknown.join(", ")}`);
 
-  return { companies, signal_types: SIGNAL_TYPES, runs: [run], run_rows: runRows, signals, pushes, exclusions, signal_runs: [] };
+  return { companies, signal_types: SIGNAL_TYPES, runs: [run], run_rows: runRows, signals, pushes, exclusions, signal_runs: [], amplemarket_sequences: [] };
 }

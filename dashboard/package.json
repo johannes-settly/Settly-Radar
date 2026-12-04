@@ -9,12 +9,14 @@
     "lint": "eslint",
     "test": "/opt/homebrew/opt/node@24/bin/node --test lib/*.test.ts",
     "load": "/opt/homebrew/opt/node@24/bin/node scripts/load-run.ts",
-    "load:base": "/opt/homebrew/opt/node@24/bin/node scripts/load-base.ts"
+    "load:base": "/opt/homebrew/opt/node@24/bin/node scripts/load-base.ts",
+    "sync:amplemarket": "/opt/homebrew/opt/node@24/bin/node scripts/sync-amplemarket.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/supabase-js": "^2.109.0",
+    "@tanstack/react-table": "^9.3.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
     "lucide-react": "^1.80.0",

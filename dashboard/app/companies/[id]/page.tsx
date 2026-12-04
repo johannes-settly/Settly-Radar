@@ -46,6 +46,7 @@ async function Company({ params }: { params: Promise<{ id: string }> }) {
     .map((s) => weigh(s, run.week_of, types))
     .sort((a, b) => b.detected_at.localeCompare(a.detected_at));
   const pushes = t.pushes.filter((p) => p.company_id === id).sort((a, b) => b.pushed_at.localeCompare(a.pushed_at));
+  const sequences = t.amplemarket_sequences.filter((s) => s.company_id === id && s.origin === "duo").sort((a, b) => b.created_at.localeCompare(a.created_at));
   const exclusions = t.exclusions.filter((e) => e.company_id === id);
   const fitMax = Math.max(...(now?.fit_parts ?? []).map((p) => p.points), 1);
 
@@ -219,6 +220,30 @@ async function Company({ params }: { params: Promise<{ id: string }> }) {
               </ul>
             ) : (
               <p className="text-[13px] text-ink-3">Never pushed.</p>
+            )}
+          </Card>
+
+          <Card title="Amplemarket Duo" note="Duo picks a rep turned into a sequence.">
+            {sequences.length ? (
+              <ul className="grid gap-3 text-[13px]">
+                {sequences.map((q) => (
+                  <li key={q.id} className="grid gap-0.5">
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="min-w-0 text-ink-2">{q.reason ?? "No reason given"}</span>
+                      {q.url ? (
+                        <a href={q.url} target="_blank" rel="noreferrer" aria-label="Open sequence in Amplemarket" className="mt-0.5 shrink-0 text-forest hover:text-forest-deep">
+                          <ExternalLink className="size-3.5" />
+                        </a>
+                      ) : null}
+                    </span>
+                    <span className="text-[11.5px] text-ink-3">
+                      {[q.status, q.owner, date(q.created_at.slice(0, 10))].filter(Boolean).join(" · ")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[13px] text-ink-3">No Duo sequence for this company.</p>
             )}
           </Card>
 

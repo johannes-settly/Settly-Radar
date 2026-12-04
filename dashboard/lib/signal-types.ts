@@ -75,6 +75,12 @@ export const SIGNAL_TYPES: SignalTypeRow[] = [
     method: "The ad says local hires only or no sponsorship. Not a reason to reach out: it blocks the not-a-sponsor-yet signal and drops the company from the week.",
     duo_agent: null, weekly_cap: null, settings: {},
   },
+  { code: "D01", kind: "duo_news", name: "Company in the news (Duo)", grp: "growth", tool: "Amplemarket", frequency: "Daily", strength: 0.2, half_life_days: 30, persona: "HR", live: true, source: "Amplemarket Duo: News and events", method: "Duo flagged the company for recent news and a rep started a sequence.", duo_agent: "News and events" },
+  { code: "D02", kind: "duo_funding", name: "Raised funding (Duo)", grp: "growth", tool: "Amplemarket", frequency: "Daily", strength: 0.4, half_life_days: 60, persona: "HR / Finance", live: true, source: "Amplemarket Duo: Funding", method: "Duo flagged a funding round and a rep started a sequence.", duo_agent: "Funding" },
+  { code: "D03", kind: "duo_follow", name: "Follows Settly on LinkedIn (Duo)", grp: "intent", tool: "Amplemarket", frequency: "Daily", strength: 0.2, half_life_days: 30, persona: "Follower", live: true, source: "Amplemarket Duo: Followers of your company", method: "A person at the company follows Settly on LinkedIn and a rep started a sequence.", duo_agent: "Followers of your company" },
+  { code: "D04", kind: "duo_post", name: "Engaged with a relevant LinkedIn post (Duo)", grp: "intent", tool: "Amplemarket", frequency: "Daily", strength: 0.3, half_life_days: 30, persona: "Engaged person", live: true, source: "Amplemarket Duo: Post engagement", method: "A person at the company engaged with a post on global mobility, Blue Card or a competitor, and a rep started a sequence.", duo_agent: "Post engagement" },
+  { code: "D05", kind: "duo_job_change", name: "Customer contact changed jobs (Duo)", grp: "people", tool: "Amplemarket", frequency: "Daily", strength: 0.6, half_life_days: 60, persona: "Former customer contact", live: true, source: "Amplemarket Duo: Past customer job changes", method: "A contact from a customer moved to this company and a rep started a sequence.", duo_agent: "Past customer job changes" },
+  { code: "D06", kind: "duo_other", name: "Other Duo signal", grp: "intent", tool: "Amplemarket", frequency: "Daily", strength: 0.2, half_life_days: 30, persona: null, live: true, source: "Amplemarket Duo", method: "A Duo pick whose reason the Radar does not recognise yet.", duo_agent: "Other" },
 ];
 
 export type SettingField = {

@@ -1,3 +1,4 @@
+import { type Sector, sectorOf } from "@/lib/overview";
 import { daysBetween, signalWeight } from "@/lib/transform";
 import type { CompanyRow, Group, RunRecord, RunRowRecord, SignalRecord, SignalTypeRow, Tables } from "@/lib/types";
 
@@ -38,11 +39,7 @@ export function accounts(t: Tables, run: RunRecord): Account[] {
     .sort((a, b) => b.priority - a.priority);
 }
 
-export function mondayList(all: Account[]) {
-  return all.filter((a) => a.rank != null).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
-}
-
-export type CalendarDay = { date: string; hiring: number; sponsor: number; reengage: number; other: number };
+export type CalendarDay = { date: string } & Record<Sector, number>;
 
 export function calendar(t: Tables, end: string, weeks = 26): CalendarDay[] {
   const types = typeIndex(t);
@@ -56,14 +53,14 @@ export function calendar(t: Tables, end: string, weeks = 26): CalendarDay[] {
     const d = new Date(start);
     d.setUTCDate(start.getUTCDate() + i);
     const key = d.toISOString().slice(0, 10);
-    days.set(key, { date: key, hiring: 0, sponsor: 0, reengage: 0, other: 0 });
+    days.set(key, { date: key, sponsor: 0, hiring: 0, duo: 0, reengage: 0 });
   }
   for (const s of t.signals) {
     const day = days.get(s.detected_at);
     if (!day) continue;
-    const g = types.get(s.kind)?.grp;
-    if (g === "hiring" || g === "sponsor" || g === "reengage") day[g]++;
-    else day.other++;
+    const type = types.get(s.kind);
+    const sector = type ? sectorOf({ grp: type.grp, source: s.source }) : null;
+    if (sector) day[sector]++;
   }
   return [...days.values()];
 }

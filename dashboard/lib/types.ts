@@ -20,6 +20,9 @@ export type CompanyRow = {
   hubspot_last_contacted: string | null;
   deal_amount: number | null;
   cooldown_until: string | null;
+  fit?: number | null;
+  fit_parts?: { label: string; points: number }[] | null;
+  base_status?: string | null;
 };
 
 export type SignalTypeRow = {
@@ -84,6 +87,23 @@ export type SignalRecord = {
   strength: number;
   half_life_days: number;
   first_run_id: number | null;
+  source?: "radar" | "amplemarket";
+};
+
+export type AmplemarketSequenceRow = {
+  id: string;
+  origin: "duo" | "manual";
+  company_id: string | null;
+  company_name: string | null;
+  reason: string | null;
+  kind: string | null;
+  sequence_name: string | null;
+  owner: string | null;
+  status: string;
+  url: string | null;
+  created_at: string;
+  updated_at: string;
+  synced_at: string;
 };
 
 export type PushRecordRow = {
@@ -119,4 +139,5 @@ export type Tables = {
   pushes: PushRecordRow[];
   exclusions: ExclusionRecord[];
   signal_runs: SignalRunRow[];
+  amplemarket_sequences: AmplemarketSequenceRow[];
 };

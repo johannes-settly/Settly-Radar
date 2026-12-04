@@ -99,8 +99,18 @@
 - [x] Applied `20261204100000_signal_config.sql`, seeded weekly caps, `npm run load` logged 9 detector runs; save tested end to end (4 Dec)
 - [ ] S02 visa ad finds 0 in the last run: check the keyword list against real ads
 - [ ] Weekly cap is stored but nothing reads it yet: use it when sending to Duo agents (phase 3 backfill)
-- [ ] Phase 2: Targets page with Duo picks read from sequence names + reply webhook
-- [ ] Phase 3: Monday backfill to 100 companies per rep per week
+- [x] Phase 2: Targets page replaces Companies (/companies): ranked by priority, +0.1 when Radar and Duo both flag; filters for state, source, owner; Sync Amplemarket button; Duo card on the company page (4 Dec)
+- [x] Amplemarket sync (`npm run sync:amplemarket`, or the button): reads Duo picks from sequence names (company and reason only, no person names), adds unmatched companies as Duo only; dry run 69 sequences, 41 Duo, 27 matched, 14 new
+- [ ] Apply `20261204130000_amplemarket_sync.sql` (not in the DB yet on 4 Dec), then run the first real sync
+- [ ] Reply webhook for Duo sequences (needs a deployed URL, phase 4)
+- [x] Companies page: shadcn data table (TanStack v9) over all 13.5k companies, sort and filter per column, server-side 50 rows a page (4 Dec)
+- [x] Phase 3: Monday list plans 100 per rep (Duo this week → Radar signal picks within weekly caps → backfill by fit); push button per rep creates the rep's Amplemarket lead list and records pushes in Supabase + pushed.json (4 Dec)
+- [x] Overview rethink: real-signal radar (4 sectors: Sponsor, Hiring, Duo, Re-engage; rings This week / Ready / Warming / Approaching) with sweep pings for signals from the last 7 days; week flow, per-rep plan and signals-this-week cards replace the demo targets and the Monday top 10 (4 Dec)
+- [ ] Radar rep filter only works for the This week ring: ready/warming companies mostly have no owner. Decide whether to show suggested owners there
+- [x] `07_radar_week.py` writes `fit_all_<date>.json` (fit_v1 for every company; weekly output unchanged), `npm run load` stores it in companies.fit / base_status
+- [x] Applied `20261204160000_backfill_fit.sql`, `npm run load` filled fit for 13,421 companies; both reps at 100 (4 Dec)
+- [ ] Weekly caps (10–15 per signal type) hold back ~490 signal picks: decide per-rep caps or raise them
+- [ ] Backlog fit is coarse (IND + staff only, 4,174 companies at 55): add industry or hiring data to rank the backfill better
 
 ## Data sources and signals (see `research/data-sources-and-signals.md`)
 - [x] Map the 22 sales signals (S01–S22) to a best source, check frequency and who detects it

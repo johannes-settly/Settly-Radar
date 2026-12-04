@@ -23,8 +23,8 @@ const INPUT_FILE: Record<string, (week: string) => string> = {
 };
 
 export function laneOf(t: SignalTypeRow): Lane {
-  if (t.kind) return "custom";
-  return t.tool === "Amplemarket" ? "duo" : "planned";
+  if (t.tool === "Amplemarket") return "duo";
+  return t.kind ? "custom" : "planned";
 }
 
 export function configReady(t: Tables) {

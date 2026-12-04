@@ -55,14 +55,14 @@ export function SignalSetup({ configs, canSave }: { configs: SignalConfig[]; can
           <h2 id="duo-h" className="text-[17px] font-semibold tracking-[-0.01em]">
             Amplemarket Duo watches
           </h2>
-          <p className="text-[13px] text-ink-3">Set up in Amplemarket, not here. Duo has no read API, so these hits only show once a rep starts a sequence.</p>
+          <p className="text-[13px] text-ink-3">Set up in Amplemarket, not here. Duo has no read API: picks show up after a rep starts a sequence and the sync runs.</p>
         </div>
         <ul className="grid gap-x-6 sm:grid-cols-2">
           {duo.map((c) => (
             <li key={c.code} className="flex items-center gap-3 border-b border-row py-2 text-[13px] last:border-0 sm:[&:nth-last-child(2)]:border-0">
               <span className="w-9 shrink-0 font-mono text-[11px] text-ink-4">{c.code}</span>
               <span className="min-w-0 flex-1 truncate text-ink-2">{c.name}</span>
-              <span className="shrink-0 text-[12px] text-ink-3">{c.duo_agent}</span>
+              <span className="shrink-0 text-[12px] text-ink-3">{c.kind ? (c.hitsTotal ? <Link href={`/signals?type=${encodeURIComponent(c.code)}`} className="font-medium text-forest hover:text-forest-deep">{num(c.hitsTotal)} picks</Link> : "no picks yet") : c.duo_agent}</span>
             </li>
           ))}
         </ul>

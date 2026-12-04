@@ -3,134 +3,344 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { GROUP_DOT, btn } from "@/components/ledger";
-import type { Group, Status } from "@/lib/types";
+import { btn } from "@/components/ledger";
+import {
+  SECTOR_META,
+  type RadarData,
+  type RadarDot,
+  type Ring,
+  type Sector,
+} from "@/lib/overview";
+import { cn } from "@/lib/utils";
 
-export type RadarPoint = {
-  id: string;
-  name: string;
-  city: string | null;
-  employees: number | null;
-  fit: number;
-  timing: number;
-  priority: number;
-  group: Group;
-  status: Status;
-  fitParts: { label: string; points: number }[];
-  signals: { label: string; type: string; grp: Group; age: number; weight: number }[];
-};
+const SECTOR_ORDER: Sector[] = ["sponsor", "hiring", "reengage", "duo"];
 
-const SECTORS: Record<"hiring" | "sponsor" | "reengage", { from: number; to: number; label: string; color: string }> = {
-  hiring: { from: -90, to: 30, label: "Hiring", color: GROUP_DOT.hiring },
-  sponsor: { from: 30, to: 150, label: "Sponsor register", color: GROUP_DOT.sponsor },
-  reengage: { from: 150, to: 270, label: "Re-engage", color: GROUP_DOT.reengage },
+const RING_META: Record<Ring, { label: string; note: string }> = {
+  week: {
+    label: "This week",
+    note: "In Paul's or Mahshad's plan for this week, with a signal",
+  },
+  ready: {
+    label: "Ready",
+    note: "Signal and fit are there, but not in this week's 100",
+  },
+  warming: {
+    label: "Warming",
+    note: "Live signal, but timing or fit is not strong enough yet",
+  },
+  approaching: {
+    label: "Approaching",
+    note: "Outside the radar: re-engage due within 4 weeks, or found by Duo with no sequence",
+  },
 };
-const sectorOf = (g: Group) => (g === "sponsor" || g === "reengage" ? g : "hiring");
-const SIZE = 600;
+const RINGS: Ring[] = ["week", "ready", "warming", "approaching"];
+
+const SIZE = 640;
 const C = SIZE / 2;
-const R = 236;
+const R = 228;
+const BAND: Record<Ring, [number, number]> = {
+  week: [0.05 * R, 0.44 * R],
+  ready: [0.44 * R, 0.74 * R],
+  warming: [0.74 * R, R],
+  approaching: [R + 16, R + 50],
+};
+const SWEEP_S = 8;
 const rad = (deg: number) => (deg * Math.PI) / 180;
+const round = (n: number) => Math.round(n * 100) / 100;
 const wedge = (from: number, to: number, r: number) =>
-  `M${C},${C} L${C + r * Math.cos(rad(from))},${C + r * Math.sin(rad(from))} A${r},${r} 0 0 1 ${C + r * Math.cos(rad(to))},${C + r * Math.sin(rad(to))} Z`;
+  `M${C},${C} L${round(C + r * Math.cos(rad(from)))},${round(C + r * Math.sin(rad(from)))} A${r},${r} 0 0 1 ${round(C + r * Math.cos(rad(to)))},${round(C + r * Math.sin(rad(to)))} Z`;
 
-function hash(s: string) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+function hash(s: string, seed = 2166136261) {
+  let h = seed;
+  for (let i = 0; i < s.length; i++)
+    h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0) / 4294967295;
 }
 
-export function RadarPlot({ points, compact = false }: { points: RadarPoint[]; compact?: boolean }) {
-  const [selected, setSelected] = useState(points[0]?.id ?? null);
+type Placed = RadarDot & { x: number; y: number; r: number; angle: number };
+
+function place(dots: RadarDot[]): Placed[] {
+  const out: Placed[] = [];
+  for (const ring of RINGS) {
+    for (const sector of SECTOR_ORDER) {
+      const inRing = dots
+        .filter((d) => d.ring === ring && d.sector === sector)
+        .sort((a, b) => b.score - a.score);
+      inRing.forEach((d, i) => {
+        const pct = inRing.length > 1 ? i / (inRing.length - 1) : 0.5;
+        const [lo, hi] = BAND[ring];
+        const t = 0.1 + 0.8 * (0.65 * pct + 0.35 * hash(d.id, 7));
+        const dist = lo + (hi - lo) * t;
+        const angle = SECTOR_META[d.sector].from + 7 + 76 * hash(d.id);
+        const size =
+          ring === "approaching"
+            ? 3.6
+            : 3 + Math.max(0, (d.fit ?? 45) - 40) / 14;
+        out.push({
+          ...d,
+          angle,
+          r: size,
+          x: round(C + dist * Math.cos(rad(angle))),
+          y: round(C + dist * Math.sin(rad(angle))),
+        });
+      });
+    }
+  }
+  return out;
+}
+
+const pingDelay = (angle: number) =>
+  `${(((((angle % 360) + 360) % 360) / 360) * SWEEP_S - SWEEP_S).toFixed(3)}s`;
+
+export function RadarPlot({ data, reps }: { data: RadarData; reps: string[] }) {
+  const placed = useMemo(() => place(data.dots), [data.dots]);
+  const [ring, setRing] = useState<Ring | "all">("all");
+  const [sector, setSector] = useState<Sector | null>(null);
+  const [peek, setPeek] = useState<Sector | null>(null);
+  const [rep, setRep] = useState<string>("all");
+  const [selected, setSelected] = useState<string | null>(
+    placed.find((p) => p.ring === "week" && p.fresh)?.id ??
+      placed[0]?.id ??
+      null,
+  );
   const [hover, setHover] = useState<string | null>(null);
 
-  const { placed, rings } = useMemo(() => {
-    const ps = points.map((p) => p.priority);
-    const hi = Math.ceil(Math.max(...ps, 0.1) * 20) / 20;
-    const lo = Math.max(0, Math.floor(Math.min(...ps, hi - 0.05) * 20) / 20);
-    const span = Math.max(0.05, hi - lo);
-    const toR = (p: number) => R * (0.08 + 0.9 * ((hi - p) / span));
-    const placed = points.map((p) => {
-      const s = SECTORS[sectorOf(p.group)];
-      const ang = s.from + 9 + (s.to - s.from - 18) * hash(p.id);
-      const r = toR(p.priority);
-      return { ...p, x: C + r * Math.cos(rad(ang)), y: C + r * Math.sin(rad(ang)), size: 3.5 + Math.max(0, p.fit - 40) / 9, color: s.color };
-    });
-    const rings = [0.25, 0.5, 0.75, 1].map((f) => ({ r: R * f, p: hi - ((f - 0.08) / 0.9) * span }));
-    return { placed, rings };
-  }, [points]);
-
+  const focus = sector ?? peek;
+  const visible = (p: Placed) =>
+    (ring === "all" || p.ring === ring) &&
+    (!focus || p.sector === focus) &&
+    (rep === "all" || p.owner === rep);
   const sel = placed.find((p) => p.id === selected) ?? null;
   const tip = placed.find((p) => p.id === hover) ?? null;
-  const order = [...placed].sort((a, b) => (a.id === selected ? 1 : b.id === selected ? -1 : b.size - a.size));
+  const total = RINGS.reduce((n, r) => n + data.counts[r], 0);
 
   return (
-    <div className="card grid min-w-0 overflow-hidden lg:grid-cols-[minmax(0,1fr)_340px]">
+    <section className="card grid min-w-0 overflow-hidden lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="relative min-w-0 p-5 sm:p-6">
-        <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Radar</h2>
-            <p className="mt-0.5 text-[13px] text-ink-3">Closer to the centre is higher priority. Dot size is fit.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="max-w-[54ch]">
+            <h2 className="text-[17px] font-semibold tracking-[-0.01em]">
+              Radar
+            </h2>
+            <p className="mt-0.5 text-pretty text-[13px] text-ink-3">
+              The closer to the centre, the closer to outreach.{" "}
+              {data.fresh
+                ? `${data.fresh.toLocaleString("en-GB")} companies with a signal from the last 7 days light up as the sweep passes.`
+                : "No new signals in the last 7 days."}
+            </p>
           </div>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink-2">
-            {Object.values(SECTORS).map((s) => (
-              <li key={s.label} className="flex items-center gap-2">
-                <span aria-hidden className="size-2 rounded-full" style={{ background: s.color }} />
-                {s.label}
-              </li>
+          <div
+            role="group"
+            aria-label="Rep"
+            className="inline-flex gap-0.5 rounded-[9px] bg-row p-[3px]"
+          >
+            {["all", ...reps].map((r) => (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={rep === r}
+                onClick={() => setRep(r)}
+                className={cn(
+                  "press rounded-[7px] px-2.5 py-1 font-display text-[12.5px] font-medium",
+                  rep === r
+                    ? "bg-white text-ink shadow-[0_1px_2px_rgb(38_45_64/.08)]"
+                    : "text-ink-3 hover:text-ink",
+                )}
+              >
+                {r === "all" ? "Both reps" : r}
+              </button>
             ))}
-          </ul>
+          </div>
         </div>
-        <div className="relative mx-auto aspect-square w-full max-w-[560px]">
-          <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-full overflow-visible" role="img" aria-label={`Radar plot of ${points.length} companies by priority and signal type`}>
+
+        <div
+          role="group"
+          aria-label="Ring"
+          className="mt-4 flex flex-wrap gap-1.5"
+        >
+          {(["all", ...RINGS] as const).map((r) => (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={ring === r}
+              title={r === "all" ? undefined : RING_META[r].note}
+              onClick={() => setRing(r)}
+              className={cn(
+                "press inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium",
+                ring === r
+                  ? "bg-strong text-white"
+                  : "bg-row text-ink-2 hover:text-ink",
+              )}
+            >
+              {r === "all" ? "All rings" : RING_META[r].label}
+              <span
+                className={cn(
+                  "tabular",
+                  ring === r ? "text-white/70" : "text-ink-4",
+                )}
+              >
+                {(r === "all" ? total : data.counts[r]).toLocaleString("en-GB")}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="relative mx-auto mt-2 aspect-square w-full max-w-[600px]">
+          <svg
+            viewBox={`0 0 ${SIZE} ${SIZE}`}
+            className="size-full overflow-visible"
+            role="img"
+            aria-label={`Radar of ${placed.length} companies in four signal sectors and four readiness rings`}
+          >
             <defs>
-              <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+              <linearGradient id="sweep" x1="0" y1="1" x2="1" y2="0">
                 <stop offset="0" stopColor="#0f7a54" stopOpacity="0" />
-                <stop offset="1" stopColor="#0f7a54" stopOpacity="0.1" />
+                <stop offset="1" stopColor="#0f7a54" stopOpacity="0.14" />
               </linearGradient>
+              <radialGradient id="disk" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stopColor="#f1f7f4" />
+                <stop offset="1" stopColor="#f8f9fc" />
+              </radialGradient>
             </defs>
-            <circle cx={C} cy={C} r={R} fill="#f8f9fc" />
-            {Object.values(SECTORS).map((s) => (
-              <path key={`t${s.from}`} d={wedge(s.from, s.to, R)} fill={s.color} fillOpacity={0.035} />
+
+            <circle
+              cx={C}
+              cy={C}
+              r={BAND.approaching[1]}
+              fill="none"
+              stroke="#e6eaf3"
+              strokeDasharray="2 6"
+            />
+            <circle cx={C} cy={C} r={R} fill="url(#disk)" stroke="#dfe4ee" />
+            {SECTOR_ORDER.map((s) => (
+              <path
+                key={s}
+                d={wedge(SECTOR_META[s].from, SECTOR_META[s].from + 90, R)}
+                fill={SECTOR_META[s].color}
+                fillOpacity={focus === s ? 0.07 : 0.025}
+                className="transition-[fill-opacity] duration-150"
+              />
             ))}
-            <path className="radar-sweep" d={wedge(-28, 0, R)} fill="url(#sweep)" />
-            {rings.map((g) => (
-              <circle key={g.r} cx={C} cy={C} r={g.r} fill="none" stroke="#e6eaf3" />
+            <g className="radar-sweep" aria-hidden>
+              <path d={wedge(-34, 0, R)} fill="url(#sweep)" />
+              <line
+                x1={C}
+                y1={C}
+                x2={C + R}
+                y2={C}
+                stroke="#0f7a54"
+                strokeOpacity={0.35}
+                strokeWidth={1.25}
+              />
+            </g>
+            {[BAND.week[1], BAND.ready[1]].map((r) => (
+              <circle
+                key={r}
+                cx={C}
+                cy={C}
+                r={r}
+                fill="none"
+                stroke="#e1e6ef"
+              />
             ))}
-            {Object.values(SECTORS).map((s) => (
-              <line key={s.from} x1={C} y1={C} x2={C + R * Math.cos(rad(s.from))} y2={C + R * Math.sin(rad(s.from))} stroke="#dfe4ee" strokeDasharray="3 5" />
+            {SECTOR_ORDER.map((s) => (
+              <line
+                key={s}
+                x1={C}
+                y1={C}
+                x2={round(C + (R + 50) * Math.cos(rad(SECTOR_META[s].from)))}
+                y2={round(C + (R + 50) * Math.sin(rad(SECTOR_META[s].from)))}
+                stroke="#dfe4ee"
+                strokeDasharray="3 5"
+              />
             ))}
-            {rings.map((g) => (
-              <g key={`l${g.r}`} transform={`translate(${C - 6},${C - g.r})`}>
-                <rect x={-36} y={-9} width={34} height={17} rx={4} fill="#ffffff" stroke="#e6eaf3" />
-                <text x={-19} y={4} textAnchor="middle" fill="#5c6e9e" fontFamily="var(--font-roboto-mono), monospace" fontSize={10.5}>
-                  {g.p.toFixed(2)}
-                </text>
-              </g>
-            ))}
-            {Object.values(SECTORS).map((s) => {
-              const mid = rad((s.from + s.to) / 2);
+            {RINGS.map((r) => {
+              const y = C - (BAND[r][0] + BAND[r][1]) / 2;
+              const on = ring === r;
               return (
-                <text key={s.label} x={C + (R + 30) * Math.cos(mid)} y={C + (R + 30) * Math.sin(mid) + 4} textAnchor="middle" fill="#36415d" fontFamily="var(--font-instrument-sans), sans-serif" fontWeight={600} fontSize={13}>
-                  {s.label}
+                <text
+                  key={r}
+                  x={C + 6}
+                  y={y + 3.5}
+                  fill={on ? "#1b2233" : "#8a93a8"}
+                  fontFamily="var(--font-instrument-sans), sans-serif"
+                  fontWeight={on ? 600 : 500}
+                  fontSize={10.5}
+                  paintOrder="stroke"
+                  stroke={r === "approaching" ? "#ffffff" : "#f6f8f9"}
+                  strokeWidth={4}
+                  className="pointer-events-none"
+                >
+                  {RING_META[r].label}
                 </text>
               );
             })}
-            {order.map((p) => {
-              const live = p.status === "list" || p.status === "reengage";
+            {SECTOR_ORDER.map((s) => {
+              const mid = rad(SECTOR_META[s].from + 45);
+              const d = R + 76;
+              return (
+                <text
+                  key={s}
+                  x={round(C + d * Math.cos(mid))}
+                  y={round(C + d * Math.sin(mid) + 4)}
+                  textAnchor="middle"
+                  fill={focus && focus !== s ? "#8a93a8" : "#36415d"}
+                  fontFamily="var(--font-instrument-sans), sans-serif"
+                  fontWeight={600}
+                  fontSize={13}
+                  className="transition-[fill] duration-150"
+                >
+                  {SECTOR_META[s].label}{" "}
+                  <tspan fill="#8a93a8" fontWeight={500}>
+                    {data.bySector[s].toLocaleString("en-GB")}
+                  </tspan>
+                </text>
+              );
+            })}
+
+            {placed.map((p) =>
+              p.fresh ? (
+                <circle
+                  key={`ping-${p.id}`}
+                  cx={p.x}
+                  cy={p.y}
+                  r={p.r + 1}
+                  fill="none"
+                  stroke={SECTOR_META[p.sector].color}
+                  strokeWidth={1.5}
+                  className="radar-ping pointer-events-none"
+                  style={{
+                    animationDelay: pingDelay(p.angle),
+                    visibility: visible(p) ? "visible" : "hidden",
+                  }}
+                />
+              ) : null,
+            )}
+            {placed.map((p) => {
+              const color = SECTOR_META[p.sector].color;
+              const isSel = p.id === selected;
+              const outside = p.ring === "approaching";
+              const on = visible(p);
               return (
                 <circle
                   key={p.id}
                   cx={p.x}
                   cy={p.y}
-                  r={p.size}
-                  fill={p.color}
-                  fillOpacity={live ? 0.85 : 0.3}
-                  stroke={p.id === selected ? "#1b2233" : "#ffffff"}
-                  strokeWidth={p.id === selected ? 2.5 : 1.5}
-                  tabIndex={0}
+                  r={p.r}
+                  fill={outside ? "#ffffff" : color}
+                  fillOpacity={
+                    outside ? 1 : p.fresh || p.ring === "week" ? 0.92 : 0.5
+                  }
+                  stroke={isSel ? "#1b2233" : outside ? color : "#ffffff"}
+                  strokeWidth={isSel ? 2.5 : outside ? 1.6 : 1.25}
+                  opacity={on ? 1 : 0.1}
+                  tabIndex={on ? 0 : -1}
                   role="button"
-                  aria-label={`${p.name}, priority ${p.priority.toFixed(2)}`}
-                  className="cursor-pointer outline-none focus-visible:stroke-[#1b2233]"
+                  aria-label={`${p.name}, ${RING_META[p.ring].label}, ${SECTOR_META[p.sector].label}`}
+                  className={cn(
+                    "cursor-pointer outline-none transition-opacity duration-150 focus-visible:stroke-[#1b2233]",
+                    !on && "pointer-events-none",
+                  )}
                   onClick={() => setSelected(p.id)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
@@ -149,73 +359,173 @@ export function RadarPlot({ points, compact = false }: { points: RadarPoint[]; c
           {tip ? (
             <div
               className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+12px)] whitespace-nowrap rounded-lg border border-line bg-white px-2.5 py-1.5 text-[12px] shadow-[0_8px_24px_-10px_rgb(38_45_64/.3)]"
-              style={{ left: `${(tip.x / SIZE) * 100}%`, top: `${(tip.y / SIZE) * 100}%` }}
+              style={{
+                left: `${(tip.x / SIZE) * 100}%`,
+                top: `${(tip.y / SIZE) * 100}%`,
+              }}
             >
               <span className="font-medium">{tip.name}</span>
-              <span className="ml-2 font-mono text-ink-3">{tip.priority.toFixed(2)}</span>
+              <span className="ml-2 text-ink-3">
+                {RING_META[tip.ring].label}
+              </span>
             </div>
           ) : null}
         </div>
+
+        <ul className="mt-2 flex flex-wrap justify-center gap-1">
+          {SECTOR_ORDER.map((s) => (
+            <li key={s}>
+              <button
+                type="button"
+                aria-pressed={sector === s}
+                onClick={() => setSector(sector === s ? null : s)}
+                onMouseEnter={() => setPeek(s)}
+                onMouseLeave={() => setPeek(null)}
+                title={`Signals ${SECTOR_META[s].codes}`}
+                className={cn(
+                  "press inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[12.5px]",
+                  sector === s
+                    ? "bg-row text-ink ring-1 ring-line"
+                    : "text-ink-2 hover:bg-row",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className="size-2 rounded-full"
+                  style={{ background: SECTOR_META[s].color }}
+                />
+                {SECTOR_META[s].label}
+                <span className="font-mono text-[11px] text-ink-4">
+                  {SECTOR_META[s].codes}
+                </span>
+              </button>
+            </li>
+          ))}
+          <li>
+            <Link
+              href="/signal-types"
+              className="press inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] text-ink-3 underline-offset-4 hover:text-ink hover:underline"
+            >
+              Signal setup <ArrowUpRight aria-hidden className="size-3.5" />
+            </Link>
+          </li>
+        </ul>
+        {data.backfill ? (
+          <p className="mt-3 text-center text-[12px] text-ink-4">
+            Showing the strongest companies per sector and ring.{" "}
+            {data.backfill.toLocaleString("en-GB")} backfill companies in this
+            week&apos;s plan have no signal, so they are not on the radar.
+          </p>
+        ) : null}
       </div>
+
       <aside className="flex min-w-0 flex-col gap-4 border-t border-line bg-row p-5 lg:border-t-0 lg:border-l">
         {sel ? (
           <>
             <div>
-              <div className="font-display text-[20px] font-semibold leading-tight tracking-[-0.02em]">{sel.name}</div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-medium">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-[3px] text-ink-2 ring-1 ring-line">
+                  <span
+                    aria-hidden
+                    className="size-1.5 rounded-full"
+                    style={{ background: SECTOR_META[sel.sector].color }}
+                  />
+                  {SECTOR_META[sel.sector].label}
+                </span>
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-[3px]",
+                    sel.ring === "week"
+                      ? "bg-forest-soft text-forest-deep"
+                      : "bg-white text-ink-3 ring-1 ring-line",
+                  )}
+                >
+                  {RING_META[sel.ring].label}
+                </span>
+                {sel.fresh ? (
+                  <span className="rounded-full bg-white px-2 py-[3px] text-forest-mid ring-1 ring-forest-line">
+                    Signal in the last 7 days
+                  </span>
+                ) : null}
+              </div>
+              <div className="mt-2.5 font-display text-[20px] font-semibold leading-tight tracking-[-0.02em]">
+                {sel.name}
+              </div>
               <div className="mt-1 text-[12.5px] text-ink-3">
-                {[sel.city, sel.employees ? `${sel.employees.toLocaleString("en-GB")} staff` : null].filter(Boolean).join(", ") || "Location and size unknown"}
+                {[
+                  sel.city,
+                  sel.employees
+                    ? `${sel.employees.toLocaleString("en-GB")} staff`
+                    : null,
+                  sel.owner,
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "Location and size unknown"}
               </div>
             </div>
             <dl className="grid grid-cols-3 rounded-xl border border-line bg-white">
               {(
                 [
-                  ["Fit", String(sel.fit)],
-                  ["Timing", sel.timing.toFixed(2)],
-                  ["Priority", sel.priority.toFixed(2)],
+                  ["Fit", sel.fit != null ? String(sel.fit) : "n/a"],
+                  ["Score", sel.score ? sel.score.toFixed(2) : "n/a"],
+                  ["Signals", String(sel.signals.length)],
                 ] as const
               ).map(([k, v], i) => (
-                <div key={k} className={i ? "border-l border-line px-3 py-2" : "px-3 py-2"}>
+                <div
+                  key={k}
+                  className={i ? "border-l border-line px-3 py-2" : "px-3 py-2"}
+                >
                   <dt className="text-[11.5px] text-ink-3">{k}</dt>
-                  <dd className="font-mono text-[20px] tracking-[-0.03em] tabular">{v}</dd>
+                  <dd className="font-mono text-[20px] tracking-[-0.03em] tabular">
+                    {v}
+                  </dd>
                 </div>
               ))}
             </dl>
-            {!compact ? (
+            <p className="text-[12.5px] text-ink-2">
+              {sel.why || RING_META[sel.ring].note}
+            </p>
+            {sel.signals.length ? (
               <div>
-                <h3 className="mb-2 text-[12.5px] font-medium text-ink-3">Fit points</h3>
-                <ul className="grid gap-2">
-                  {sel.fitParts.map((f) => (
-                    <li key={f.label} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-[12.5px]">
-                      <span className="truncate text-ink-2">{f.label}</span>
-                      <span className="font-mono text-ink-3">+{f.points}</span>
-                      <span className="meter-fill col-span-2 h-[3px] rounded-full" style={{ width: `${Math.min(100, (f.points / 30) * 100)}%` }} />
+                <h3 className="mb-2 text-[12.5px] font-medium text-ink-3">
+                  Signals
+                </h3>
+                <ul className="grid gap-3">
+                  {sel.signals.slice(0, 4).map((s, i) => (
+                    <li
+                      key={`${s.label}-${i}`}
+                      className="relative border-l border-line pl-3.5"
+                    >
+                      <span
+                        aria-hidden
+                        className="absolute top-1.5 -left-[4px] size-[7px] rounded-full"
+                        style={{ background: SECTOR_META[s.sector].color }}
+                      />
+                      <span className="block text-[12.5px] leading-snug text-ink-2">
+                        {s.label}
+                      </span>
+                      <span className="font-mono text-[11px] text-ink-3">
+                        {s.name}, {s.age === 0 ? "today" : `${s.age} days old`}
+                      </span>
                     </li>
                   ))}
                 </ul>
               </div>
             ) : null}
-            <div>
-              <h3 className="mb-2 text-[12.5px] font-medium text-ink-3">Signals</h3>
-              <ul className="grid gap-3">
-                {sel.signals.slice(0, compact ? 2 : 4).map((s) => (
-                  <li key={s.label} className="relative border-l border-line pl-3.5">
-                    <span aria-hidden className="absolute top-1.5 -left-[4px] size-[7px] rounded-full" style={{ background: SECTORS[sectorOf(s.grp)].color }} />
-                    <span className="block text-[12.5px] leading-snug text-ink-2">{s.label}</span>
-                    <span className="font-mono text-[11px] text-ink-3">
-                      {s.type}, {s.age} days old, weight {s.weight.toFixed(2)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <Link href={`/companies/${encodeURIComponent(sel.id)}`} className={`${btn.primary} mt-auto justify-center`}>
+            <Link
+              href={`/companies/${encodeURIComponent(sel.id)}`}
+              className={`${btn.primary} mt-auto justify-center`}
+            >
               Open company <ArrowUpRight aria-hidden className="size-4" />
             </Link>
           </>
         ) : (
-          <p className="text-[13px] text-ink-3">No companies in this run yet.</p>
+          <p className="text-[13px] text-ink-3">
+            No companies on the radar yet. Run the pipeline or turn on a signal
+            in Signal setup.
+          </p>
         )}
       </aside>
-    </div>
+    </section>
   );
 }

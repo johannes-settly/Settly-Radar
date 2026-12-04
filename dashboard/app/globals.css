@@ -47,6 +47,7 @@
   --color-blue: var(--blue);
   --color-blue-soft: var(--blue-soft);
   --color-sea: var(--sea);
+  --color-duo: var(--duo);
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
   --color-red: var(--red);
@@ -78,6 +79,7 @@
   --blue: #0e4b93;
   --blue-soft: #e9f1fe;
   --sea: #1d6fa8;
+  --duo: #8c4a6b;
   --amber: #b4690e;
   --amber-soft: #fdf4e3;
   --red: #a2352a;
@@ -183,7 +185,38 @@
   .radar-sweep {
     transform-box: view-box;
     transform-origin: 50% 50%;
-    animation: radar-sweep 7s linear infinite;
+    animation: radar-sweep 8s linear infinite;
+  }
+  .radar-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: radar-ping 8s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-sweep {
+    display: none;
+  }
+  .radar-ping {
+    opacity: 0.4;
+  }
+}
+
+@keyframes radar-ping {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+    animation-timing-function: var(--ease-out);
+  }
+  22% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
   }
 }
 

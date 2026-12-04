@@ -86,7 +86,29 @@ async function main() {
   for (const c of chunks(excl)) check("exclusions", await db.from("exclusions").upsert(c, { onConflict: "company_id,reason" }));
 
   await logDetectors(db, t, runId, run.week_of, check);
+  await loadFit(db, run.week_of, chunks);
   console.log(`Loaded run ${run.week_of} (${run.rules}) as run ${runId}.`);
+}
+
+type FitFile = { companies: Record<string, { fit: number; parts: unknown; base: string | null }> };
+
+async function loadFit(db: Db, week: string, chunks: <T>(xs: T[], n?: number) => T[][]) {
+  const fit: FitFile | null = await readFile(path.join(RADAR, `fit_all_${week}.json`), "utf8").then(JSON.parse, () => null);
+  if (!fit) return console.warn(`No fit_all_${week}.json: skipped the backlog fit (run 07_radar_week.py first).`);
+  const names: { id: string; name: string }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from("companies").select("id,name").range(from, from + 999);
+    if (error) throw new Error(`companies: ${error.message}`);
+    names.push(...data);
+    if (data.length < 1000) break;
+  }
+  const rows = names.filter((c) => fit.companies[c.id]).map((c) => ({ ...c, fit: fit.companies[c.id].fit, fit_parts: fit.companies[c.id].parts, base_status: fit.companies[c.id].base }));
+  for (const c of chunks(rows)) {
+    const { error } = await db.from("companies").upsert(c, { onConflict: "id" });
+    if (error && /column/i.test(error.message)) return console.warn("companies has no fit columns yet (run 20261204160000_backfill_fit.sql); skipped the backlog fit.");
+    if (error) throw new Error(`companies fit: ${error.message}`);
+  }
+  console.log(`Fit loaded for ${rows.length} companies.`);
 }
 
 type Db = ReturnType<typeof createClient<any>>; // eslint-disable-line @typescript-eslint/no-explicit-any
