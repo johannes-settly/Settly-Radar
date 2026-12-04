@@ -225,3 +225,94 @@
     transform: rotate(360deg);
   }
 }
+
+.login-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 45% at 12% 8%, rgb(15 122 84 / 0.11), transparent 70%),
+    radial-gradient(50% 45% at 92% 96%, rgb(29 111 168 / 0.12), transparent 70%),
+    var(--shell);
+}
+.login-scope {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(1180px, 140vmax);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  mask: radial-gradient(closest-side, #000 45%, transparent 100%);
+}
+.login-scope-grid {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle closest-side, transparent 0 calc(16.66% - 1px), rgb(92 110 158 / 0.16) calc(16.66% - 1px) 16.66%),
+    linear-gradient(rgb(92 110 158 / 0.1), rgb(92 110 158 / 0.1)) center / 1px 100% no-repeat,
+    linear-gradient(rgb(92 110 158 / 0.1), rgb(92 110 158 / 0.1)) center / 100% 1px no-repeat;
+}
+.login-scope-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 285deg,
+    rgb(15 122 84 / 0.04) 300deg,
+    rgb(15 122 84 / 0.16) 352deg,
+    rgb(15 122 84 / 0.34) 359.5deg,
+    transparent 360deg
+  );
+  rotate: 64deg;
+}
+.login-blip {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--forest);
+  box-shadow: 0 0 0 4px rgb(15 122 84 / 0.12);
+  opacity: 0.14;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-scope-sweep {
+    rotate: none;
+    animation-name: radar-sweep;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+  .login-blip {
+    animation-name: login-blip;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-blip {
+    opacity: 0.4;
+  }
+}
+
+@keyframes login-blip {
+  0% {
+    opacity: 0.85;
+    transform: scale(1.25);
+    animation-timing-function: var(--ease-out);
+  }
+  45% {
+    opacity: 0.14;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.14;
+    transform: scale(1);
+  }
+}

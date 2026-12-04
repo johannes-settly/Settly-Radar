@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Suspense } from "react";
 import { signIn } from "./actions";
+import { RadarBackdrop } from "./backdrop";
 import { GoogleButton } from "./submit";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -25,8 +26,9 @@ async function ErrorNote({ searchParams }: { searchParams: PageProps<"/login">["
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="grid min-h-dvh place-items-center px-4 py-10">
-      <section className="card grid w-full max-w-[360px] gap-6 p-6 sm:p-7">
+    <main className="relative grid min-h-dvh place-items-center px-4 py-10">
+      <RadarBackdrop />
+      <section className="card relative z-10 grid w-full max-w-[360px] gap-6 p-6 sm:p-7">
         <div className="flex items-center gap-3">
           <Image src="/logo-settly.svg" alt="Settly" width={82} height={25} priority className="h-[22px] w-auto" />
           <span className="font-display text-[14px] font-semibold text-ink-3">Radar</span>
