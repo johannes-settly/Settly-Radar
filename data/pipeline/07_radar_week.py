@@ -1,6 +1,7 @@
 """Radar weekly run: build this week's ranked list from TAM v0, HubSpot and Amplemarket pulls.
 
-Usage: python3 data/pipeline/07_radar_week.py 2026-11-30 [--rules v0|v1]   (default v1)
+Usage: python3 data/pipeline/07_radar_week.py 2026-11-30 [--rules v0|v1] [--inputs-from 2026-11-23]   (default v1)
+       --inputs-from: read the Amplemarket, S06 and HubSpot files of an earlier week when this week's are not pulled yet
 Reads  data/tam/tam_v0.csv, data/tam/tam_hubspot_match.csv,
        data/signals/amplemarket_jobs_<date>.json, amplemarket_jobs2_<date>.json, amplemarket_discovery_<date>.json,
        v1 also: data/signals/s06_<date>.json, data/hubspot/deals_not_won_<date>.csv,
@@ -35,6 +36,7 @@ for i, a in enumerate(sys.argv):
         RULES = sys.argv[i + 1]
 DAY = next((a for a in sys.argv[1:] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", a)), date.today().isoformat())
 TODAY = date.fromisoformat(DAY)
+INPUT_DAY = sys.argv[sys.argv.index("--inputs-from") + 1] if "--inputs-from" in sys.argv else DAY
 LIST_SIZE = 35
 REENGAGE_SIZE = 10
 PUSH_ATTEMPT_DAYS = 90
@@ -80,12 +82,12 @@ def load_json(p: Path, default):
 P = {
     "tam": ROOT / "data/tam/tam_v0.csv",
     "match": ROOT / "data/tam/tam_hubspot_match.csv",
-    "jobs": ROOT / f"data/signals/amplemarket_jobs_{DAY}.json",
-    "jobs2": ROOT / f"data/signals/amplemarket_jobs2_{DAY}.json",
-    "discovery": ROOT / f"data/signals/amplemarket_discovery_{DAY}.json",
-    "s06": ROOT / f"data/signals/s06_{DAY}.json",
-    "deals": ROOT / f"data/hubspot/deals_not_won_{DAY}.csv",
-    "emails": ROOT / f"data/hubspot/outbound_email_span_{DAY}.csv",
+    "jobs": ROOT / f"data/signals/amplemarket_jobs_{INPUT_DAY}.json",
+    "jobs2": ROOT / f"data/signals/amplemarket_jobs2_{INPUT_DAY}.json",
+    "discovery": ROOT / f"data/signals/amplemarket_discovery_{INPUT_DAY}.json",
+    "s06": ROOT / f"data/signals/s06_{INPUT_DAY}.json",
+    "deals": ROOT / f"data/hubspot/deals_not_won_{INPUT_DAY}.csv",
+    "emails": ROOT / f"data/hubspot/outbound_email_span_{INPUT_DAY}.csv",
 }
 _interns = [f for f in sorted((ROOT / "data/signals").glob("interns_????-??-??.json")) if f.stem[-10:] <= DAY]
 if _interns:
@@ -447,6 +449,7 @@ summary = {
     "capped": sum(1 for r in rows if r["reason"].startswith("Weekly cap")),
     "interns_on_list": sum(1 for r in on_list if any(s["kind"] == "intern_programme" for s in r["signals"])),
     "signal_config": CFG_FROM,
+    "inputs_from": INPUT_DAY,
 }
 
 suffix = "" if RULES == "v1" else "_v0"
