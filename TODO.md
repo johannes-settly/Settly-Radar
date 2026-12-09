@@ -100,7 +100,11 @@
 - [ ] S02 visa ad finds 0 in the last run: check the keyword list against real ads
 - [x] Weekly cap is read by the Duo push (`lib/duo-push.ts`): max per agent per week, 90-day skip, exclusions and cooldown respected (4 Dec)
 - [x] Sunday push: `/api/cron/duo` + `vercel.json` cron (Sun 08:00 and 09:00 UTC, the route only runs at 10:00 Amsterdam); manual: `npm run push:duo -- [--dry-run] [--test] [--only S01]` (4 Dec)
-- [ ] Deploy the dashboard to Vercel with CRON_SECRET and the .env keys, so the Sunday cron runs
+- [x] Deploy the dashboard to Vercel with CRON_SECRET and the .env keys, so the Sunday cron runs (ran Sun 6 Dec 10:00: 15 sent to New recognised sponsor, New Dutch entity nothing new, Not a sponsor yet + Re-engage have no webhook)
+- [x] Sunday run v2 (9 Dec): IND register check runs before the push (`lib/ind-check.ts`), pushes need domain + headcount, every push stored in `duo_runs`, home page shows Last Sunday's run vs the Sunday before
+- [ ] Apply `20261209100000_duo_runs_ind_register.sql`, seed `ind_register` from `data/raw/ind-arbeid-2026-11-26.csv` (else the first check saves today's register as the baseline and misses the 84 sponsors published 1 Dec)
+- [ ] Paul: check the New recognised sponsor agent in Duo (Current company filter, persona/headcount filters, daily lead limit, 'Generate leads even if enrichment fails') and look for the 15 companies sent 6 Dec
+- [ ] Enrich new IND sponsors (domain + headcount) so they can pass the Duo gate; add DUO_WEBHOOK_NOT_SPONSOR / DUO_WEBHOOK_REENGAGE in Vercel if those agents should run
 - [x] Phase 2: Targets page replaces Companies (/companies): ranked by priority, +0.1 when Radar and Duo both flag; filters for state, source, owner; Sync Amplemarket button; Duo card on the company page (4 Dec)
 - [x] Amplemarket sync (`npm run sync:amplemarket`, or the button): reads Duo picks from sequence names (company and reason only, no person names), adds unmatched companies as Duo only; dry run 69 sequences, 41 Duo, 27 matched, 14 new
 - [ ] Apply `20261204130000_amplemarket_sync.sql` (not in the DB yet on 4 Dec), then run the first real sync
@@ -164,3 +168,10 @@
 - Where are meeting transcripts stored, and how far back?
 - Is the 1% positive reply rate across all sequences, or does it vary strongly by signal / FTE cohort?
 - How much of Amplemarket's data covers non-SaaS, NL-specific companies?
+
+## S15 internship signal (9 Dec 2026)
+- [ ] Run `supabase/migrations/20261209120000_intern_programmes.sql` in Supabase
+- [ ] Create the Duo Custom API agent "Settly · Intern programme" and set `DUO_WEBHOOK_INTERNS`
+- [ ] Re-run `13_intern_fairs.py` each December/January when fairs publish their lists
+- [ ] Ask Magnet.me about a data partnership (their terms forbid scraping)
+- [ ] Backtest intake timing against HubSpot deals that mention interns

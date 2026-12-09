@@ -6,8 +6,9 @@ import { Change, PageHeader, Stat, btn } from "@/components/ledger";
 import { NoData } from "@/components/no-data";
 import { RadarPlot } from "@/components/radar-plot";
 import { SignalCalendar } from "@/components/signal-calendar";
-import { date, isoWeek, num, plural } from "@/lib/format";
-import { addDays, buildRadar, readyAt, weekPulse, type Delta, type WeekPulse } from "@/lib/overview";
+import { date, num, plural } from "@/lib/format";
+import { addDays, buildRadar, weekPulse } from "@/lib/overview";
+import { sundayRun, type Pair, type SundayRow, type SundayRun } from "@/lib/sunday";
 import { accounts, calendar } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { loadPlan, today } from "./list/plan";
@@ -29,14 +30,14 @@ async function Overview() {
 
   const radar = buildRadar(t, targets, plan, asOf);
   const pulse = weekPulse(t, asOf);
-  const ready: Delta = { now: targets.filter((x) => x.state === "ready").length, prev: readyAt(t, addDays(asOf, -7)) };
+  const sunday = sundayRun(t, new Date());
   const all = accounts(t, run);
 
   return (
     <div className="grid gap-5">
       <PageHeader
-        title={`Calendar week ${isoWeek(asOf)}`}
-        note={`${date(pulse.weekOf, false)} to ${date(addDays(pulse.weekOf, 6))}. Latest Radar run ${date(run.week_of)}, rules ${run.rules}.`}
+        title={`Sunday run, ${date(sunday.sunday, false)}`}
+        note={`What Radar caught and sent to Duo at 10:00, compared with ${date(sunday.prevSunday, false)}. Next run Sunday ${date(addDays(sunday.sunday, 7), false)}.`}
         actions={
           <Link href="/list" className={btn.primary}>
             Open this week&apos;s plan <ArrowRight aria-hidden className="size-4" />
@@ -44,7 +45,7 @@ async function Overview() {
         }
       />
 
-      <ThisWeek pulse={pulse} ready={ready} />
+      <LastSunday run={sunday} />
 
       <RadarPlot data={radar} reps={plan.reps.map((r) => r.owner)} week={pulse} />
 
@@ -63,70 +64,97 @@ async function Overview() {
   );
 }
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const LONG_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const RESULT: Record<NonNullable<SundayRow["status"]> | "none", [string, string]> = {
+  sent: ["Sent", "text-forest-deep bg-forest-soft"],
+  nothing_new: ["Nothing new", "text-ink-3 bg-row"],
+  not_enriched: ["Waiting for data", "text-amber bg-amber-soft"],
+  not_connected: ["No webhook", "text-red bg-red-soft"],
+  off: ["Switched off", "text-ink-3 bg-row"],
+  error: ["Failed", "text-red bg-red-soft"],
+  none: ["No record", "text-ink-3 bg-white ring-1 ring-inset ring-line"],
+};
 
-function ThisWeek({ pulse, ready }: { pulse: WeekPulse; ready: Delta }) {
-  const today = pulse.days.findIndex((d) => d.date === pulse.asOf);
-  const upTo = today === 0 ? "Monday" : `Monday to ${LONG_DAYS[today]}`;
+function LastSunday({ run }: { run: SundayRun }) {
   return (
-    <section aria-label="This week" className="card grid overflow-hidden lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)]">
-      <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,auto)_minmax(0,1fr)] sm:items-end sm:gap-8 sm:p-6">
-        <Metric label="New signals" value={pulse.signals.now} delta={pulse.signals} note={`At ${plural(pulse.companies, "company", "companies")}, live signal types only`} />
-        <DayBars pulse={pulse} today={today} />
+    <section aria-label="Last Sunday's run" className="card overflow-hidden">
+      <div className="grid sm:grid-cols-3">
+        <Metric label="Signals caught" value={run.caught} note="New signals found in the week up to Sunday's run" />
+        <Metric label="Sent to Duo" value={run.sent} note={run.waiting ? `${plural(run.waiting, "company", "companies")} held back: no domain or headcount yet` : "Companies sent to the Settly agents in Duo"} accent={run.sent.now > 0} className="border-t border-line sm:border-t-0 sm:border-l" />
+        <Metric label="Started in Duo" value={run.started} note="Duo sequences created that week, as of the last Amplemarket sync" className="border-t border-line sm:border-t-0 sm:border-l" />
       </div>
-      <div className="border-t border-line p-5 sm:p-6 lg:border-t-0 lg:border-l">
-        <Metric label="Ready to push" value={ready.now} delta={ready} note="Pass fit, timing and exclusions. Can go to Amplemarket any time." />
+
+      <div className="overflow-x-auto border-t border-line">
+        <table className="w-full min-w-[680px] text-[13px]">
+          <caption className="sr-only">Each signal in Sunday&apos;s run, compared with the Sunday before</caption>
+          <thead>
+            <tr className="text-left font-display text-[12px] text-ink-3">
+              <th scope="col" className="px-5 pt-4 pb-2 font-medium sm:pl-6">Signal</th>
+              <th scope="col" className="px-2 pt-4 pb-2 font-medium">Caught</th>
+              <th scope="col" className="px-2 pt-4 pb-2 font-medium">Sent to Duo</th>
+              <th scope="col" className="px-5 pt-4 pb-2 font-medium sm:pr-6">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {run.rows.map((r) => (
+              <tr key={r.code} className="border-t border-row align-top">
+                <th scope="row" className="px-5 py-2.5 text-left font-normal sm:pl-6">
+                  <span className="flex min-w-0 items-baseline gap-2">
+                    <span className="font-mono text-[11.5px] text-ink-4">{r.code}</span>
+                    <span className="text-ink-2">{r.name}</span>
+                  </span>
+                </th>
+                <PairCell value={r.caught} />
+                <PairCell value={r.sent} muted={!r.agent} />
+                <td className="px-5 py-2.5 sm:pr-6">
+                  <Result row={r} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <div className="border-t border-line p-5 sm:p-6 lg:border-t-0 lg:border-l">
-        <Metric label="Pushed to Amplemarket" value={pulse.pushed.now} delta={pulse.pushed} note="Companies sent as a lead list this week" accent={pulse.pushed.now > 0} />
-      </div>
-      <p className="border-t border-line bg-row px-5 py-2.5 text-[12px] text-ink-3 sm:px-6 lg:col-span-3">
-        Signals and pushes compare {upTo} with the same days last week. Ready compares with last {LONG_DAYS[today]}.
+
+      <p className="border-t border-line bg-row px-5 py-2.5 text-pretty text-[12px] text-ink-3 sm:px-6">
+        {run.recorded
+          ? `Each week runs from the Sunday before, 11:00, to this Sunday, 11:00 (Amsterdam). Percentages compare with ${date(run.prevSunday, false)}.`
+          : "This Sunday has no run record, so results are missing. Every Sunday run is recorded from the next one on."}
       </p>
     </section>
   );
 }
 
-function Metric({ label, value, delta, note, accent }: { label: string; value: number; delta: Delta; note: string; accent?: boolean }) {
+function PairCell({ value, muted }: { value: Pair; muted?: boolean }) {
+  if (muted) return <td className="px-2 py-2.5 text-[12px] text-ink-4">Not sent to Duo</td>;
   return (
-    <div className="min-w-0">
-      <h2 className="text-[13px] font-medium text-ink-2">{label}</h2>
-      <div className="mt-2.5 flex items-center gap-2.5">
-        <span className={cn("font-display text-[34px] font-medium leading-none tracking-[-0.03em] tabular", accent && "text-forest")}>{num(value)}</span>
-        <Change now={delta.now} prev={delta.prev} />
-      </div>
-      <p className="mt-2.5 max-w-[32ch] text-pretty text-[12px] leading-snug text-ink-4">{note}</p>
-    </div>
+    <td className="px-2 py-2.5">
+      <span className="inline-flex items-center gap-2">
+        <span className="w-[4ch] font-mono tabular text-ink">{num(value.now)}</span>
+        <Change now={value.now} prev={value.prev} />
+      </span>
+    </td>
   );
 }
 
-function DayBars({ pulse, today }: { pulse: WeekPulse; today: number }) {
-  const max = Math.max(1, ...pulse.days.flatMap((d) => [d.now ?? 0, d.prev]));
-  const h = (n: number) => (n ? `${Math.max(4, (n / max) * 100)}%` : "0%");
+function Result({ row }: { row: SundayRow }) {
+  const [label, tone] = RESULT[row.status ?? "none"];
+  const detail = row.waiting ? `${plural(row.waiting, "company", "companies")} held back: no domain or headcount` : row.note;
   return (
-    <figure className="min-w-0">
-      <div className="flex h-[76px] items-stretch gap-1.5" role="img" aria-label={pulse.days.map((d, i) => `${WEEKDAYS[i]}: ${d.now ?? "not yet"} this week, ${d.prev} last week`).join("; ")}>
-        {pulse.days.map((d, i) => (
-          <div key={d.date} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
-            <div className="flex w-full flex-1 items-end justify-center gap-[3px] border-b border-line">
-              <span className="w-[7px] rounded-t-[2px] bg-ink-4/35" style={{ height: h(d.prev) }} />
-              <span className={cn("w-[7px] rounded-t-[2px]", d.now == null ? "bg-transparent" : "bg-forest")} style={{ height: h(d.now ?? 0) }} />
-            </div>
-            <span className={cn("font-mono text-[10.5px]", i === today ? "font-semibold text-ink" : "text-ink-4")}>{WEEKDAYS[i].slice(0, 2)}</span>
-          </div>
-        ))}
+    <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+      <span className={cn("inline-flex whitespace-nowrap rounded-full px-[9px] py-[3px] text-[11px] font-semibold", tone)}>{label}</span>
+      {detail ? <span className="max-w-[46ch] text-pretty text-[12px] leading-snug text-ink-3">{detail}</span> : null}
+    </span>
+  );
+}
+
+function Metric({ label, value, note, accent, className }: { label: string; value: Pair; note: string; accent?: boolean; className?: string }) {
+  return (
+    <div className={cn("min-w-0 p-5 sm:p-6", className)}>
+      <h2 className="text-[13px] font-medium text-ink-2">{label}</h2>
+      <div className="mt-2.5 flex items-center gap-2.5">
+        <span className={cn("font-display text-[34px] font-medium leading-none tracking-[-0.03em] tabular", accent && "text-forest")}>{num(value.now)}</span>
+        <Change now={value.now} prev={value.prev} />
       </div>
-      <figcaption className="mt-2 flex gap-3.5 text-[11.5px] text-ink-3">
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="size-2 rounded-[2px] bg-forest" />
-          This week
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="size-2 rounded-[2px] bg-ink-4/35" />
-          Last week
-        </span>
-      </figcaption>
-    </figure>
+      <p className="mt-2.5 max-w-[32ch] text-pretty text-[12px] leading-snug text-ink-4">{note}</p>
+    </div>
   );
 }

@@ -44,7 +44,13 @@ export const SIGNAL_TYPES: SignalTypeRow[] = [
   { code: "S12", kind: null, name: "Referral from a partner", grp: "intent", tool: "HubSpot", frequency: "Ad hoc", strength: 0.9, half_life_days: 30, persona: "Referred contact", live: false, source: "HubSpot deal source field", method: "Not built. Would read partner-referred deals from HubSpot." },
   { code: "S13", kind: null, name: "Acquisition or merger", grp: "growth", tool: "Amplemarket", frequency: "Weekly", strength: 0.4, half_life_days: 90, persona: "HR / Global Mobility", live: false, source: "Amplemarket news data", method: "Duo's native News and events agent, filtered to the Radar base list.", duo_agent: "News and events" },
   { code: "S14", kind: null, name: "Hiring in a second country Settly serves", grp: "hiring", tool: "Amplemarket", frequency: "Weekly", strength: 0.3, half_life_days: 30, persona: "Talent Acquisition", live: false, source: "Amplemarket job openings", method: "Duo's native Job openings agent with a second-country location.", duo_agent: "Job openings" },
-  { code: "S15", kind: null, name: "Intern or graduate programme for internationals", grp: "hiring", tool: "Custom scrape", frequency: "Weekly", strength: 0.5, half_life_days: 60, persona: "Campus recruiter", live: false, source: "Career pages", method: "Not built. Would read career pages for intern and graduate programmes open to internationals." },
+  {
+    code: "S15", kind: "intern_programme", name: "Intern or graduate programme for internationals", grp: "hiring", tool: "Custom scrape", frequency: "Weekly", strength: 0.5, half_life_days: 60, persona: "Campus recruiter", live: true,
+    source: "Public ATS job boards (Greenhouse, Lever, Recruitee, Teamtailor, Personio) found by web search, and student career fairs (Delft Career Days, Maastricht STEM Career Day)",
+    method: "Counts English internship ads in NL per company and reads the start date. Fair companies and programmes seen before count as a yearly intake. The signal is on, at full strength, from the open lead time to the close lead time before the next intake, and off outside that window.",
+    duo_agent: "Settly · Intern programme", weekly_cap: 15,
+    settings: { min_openings: 2, lead_months_open: 7, lead_months_close: 2, fair_intake_month: 9, intakes: ["2", "6", "9"] },
+  },
   {
     code: "S16", kind: "pre_sponsor", name: "Hires abroad, not a sponsor yet", grp: "sponsor", tool: "Database rule", frequency: "Weekly", strength: 0.4, half_life_days: 60, persona: "HR", live: true,
     source: "Job search companies checked against the IND register",
@@ -103,6 +109,14 @@ export const SETTING_FIELDS: Record<string, SettingField[]> = {
     { key: "small_below", label: "Small team below", type: "number", step: 1, min: 10, max: 1000, unit: "staff" },
   ],
   stalled_deal: [{ key: "idle_days", label: "Quiet for", type: "number", step: 1, min: 14, max: 365, unit: "days" }],
+  intern_programme: [
+    { key: "lead_months_open", label: "Reach out from", type: "number", step: 1, min: 1, max: 12, unit: "months before intake", help: "The signal switches on this many months before the internship starts." },
+    { key: "lead_months_close", label: "Stop at", type: "number", step: 1, min: 0, max: 6, unit: "months before intake", help: "After this, hiring for the intake is done." },
+    { key: "min_openings", label: "Minimum internships", type: "number", step: 1, min: 1, max: 20, help: "Ads per company, or internships listed at a fair." },
+    { key: "fair_intake_month", label: "Fair intake month", type: "number", step: 1, min: 1, max: 12, help: "Assumed start month for companies found at a career fair (9 = September)." },
+    { key: "intakes", label: "Default intake months", type: "list", help: "One month number per line, used when an ad names no start date." },
+    { key: "keywords", label: "Title keywords", type: "list", help: "One per line. A whole word in the job title." },
+  ],
 };
 
 export const DUO_WEBHOOK_ENV: Record<string, string> = {
@@ -111,6 +125,7 @@ export const DUO_WEBHOOK_ENV: Record<string, string> = {
   "Settly · New Dutch entity": "DUO_WEBHOOK_NEW_ENTITY",
   "Settly · Fast hiring, small team": "DUO_WEBHOOK_SMALL_FAST",
   "Settly · Re-engage deal": "DUO_WEBHOOK_REENGAGE",
+  "Settly · Intern programme": "DUO_WEBHOOK_INTERNS",
 };
 
 export const SIGNAL_INPUT: Record<string, string> = {
@@ -123,6 +138,7 @@ export const SIGNAL_INPUT: Record<string, string> = {
   pre_sponsor: "discovery",
   reengage_due: "deals",
   stalled_deal: "deals",
+  intern_programme: "interns",
 };
 
 export const DESCRIPTIVE_KEYS = ["code", "kind", "name", "grp", "tool", "frequency", "persona", "source", "source_url", "method", "duo_agent"] as const;

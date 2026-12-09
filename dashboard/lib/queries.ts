@@ -16,7 +16,7 @@ export function typeIndex(t: Tables) {
 export function weigh(s: SignalRecord, asOf: string, types: Map<string, SignalTypeRow>): WeightedSignal {
   const type = types.get(s.kind);
   const age = Math.max(0, daysBetween(s.detected_at, asOf));
-  return { ...s, age, weight: signalWeight(s.strength, s.half_life_days, age), grp: type?.grp ?? "rule", code: type?.code ?? null, typeName: type?.name ?? s.kind };
+  return { ...s, age, weight: signalWeight(s.strength, s.half_life_days, age, { start: s.window_start, end: s.window_end, asOf }), grp: type?.grp ?? "rule", code: type?.code ?? null, typeName: type?.name ?? s.kind };
 }
 
 export function accounts(t: Tables, run: RunRecord): Account[] {

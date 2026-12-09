@@ -44,11 +44,14 @@ export function isPushHour(now: Date, hour = PUSH_HOUR, tz = PUSH_TZ) {
 }
 
 export function pickDuo(i: PickInput): Pick[] {
+  return duoCandidates(i).picks;
+}
+
+export function duoCandidates(i: PickInput): { picks: Pick[]; waiting: number } {
   const today = isoDay(i.now);
   const week = weekOf(i.now);
   const sentThisWeek = i.pushes.filter((p) => p.channel === "duo" && p.list_name === i.agent && p.week_of === week).length;
   const room = i.cap == null ? Infinity : Math.max(0, i.cap - sentThisWeek);
-  if (room === 0) return [];
 
   const cutoff = i.now.getTime() - ATTEMPT_DAYS * DAY;
   const recent = new Set(i.pushes.filter((p) => new Date(p.pushed_at).getTime() >= cutoff).map((p) => p.company_id));
@@ -66,16 +69,22 @@ export function pickDuo(i: PickInput): Pick[] {
   }
 
   const out: Pick[] = [];
+  let waiting = 0;
   for (const [id, signal] of latest) {
     const company = companies.get(id);
-    if (!company?.domain) continue;
-    if (recent.has(id) || excludedIds.has(id) || excludedDomains.has(company.domain.toLowerCase())) continue;
+    if (!company) continue;
+    if (recent.has(id) || excludedIds.has(id) || (company.domain && excludedDomains.has(company.domain.toLowerCase()))) continue;
     if (company.cooldown_until && company.cooldown_until > today) continue;
+    if (!company.domain || company.employees == null) {
+      waiting++;
+      continue;
+    }
     out.push({ company, signal });
   }
-  return out
+  const picks = out
     .sort((a, b) => (b.company.fit ?? -1) - (a.company.fit ?? -1) || b.signal.detected_at.localeCompare(a.signal.detected_at) || a.company.name.localeCompare(b.company.name))
     .slice(0, room);
+  return { picks, waiting };
 }
 
 export function duoPayload({ company, signal }: Pick, kind: string, week: string) {

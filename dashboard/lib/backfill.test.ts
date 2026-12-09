@@ -20,7 +20,7 @@ const target = (id: string, o: Partial<Target> = {}): Target => ({
 const signal = (code: string) => ({ code, name: code, label: code, grp: "hiring" as const, source: "radar" as const, date: asOf, age: 0, weight: 0.5, url: null });
 
 const tables = (o: Partial<Tables> = {}): Tables =>
-  ({ companies: [], signal_types: [], runs: [], run_rows: [], signals: [], pushes: [], exclusions: [], signal_runs: [], amplemarket_sequences: [], ...o }) as Tables;
+  ({ companies: [], signal_types: [], runs: [], run_rows: [], signals: [], pushes: [], exclusions: [], signal_runs: [], amplemarket_sequences: [], duo_runs: [], ...o }) as Tables;
 
 test("weekStart returns the Monday of the week", () => {
   assert.equal(weekStart("2026-12-04"), "2026-11-30");

@@ -68,7 +68,7 @@ than IND sponsors only) can only be reached through proxies such as job ad text 
 | S12 | Referral from a partner (lawyer, EOR, Techleap) | HubSpot | Own data | As it happens | Own data |
 | S13 | Acquisition or merger | Amplemarket `company_news`; ACM notifications for large deals (assumption) | Partly | Weekly | Amplemarket |
 | S14 | Hiring in a second country Settly serves (BE, ES, IT) | Career pages, same crawl as S02 | No | Weekly | **We build** |
-| S15 | Intern or graduate programme for internationals | Career pages, same crawl as S02 | No | Quarterly | **We build** |
+| S15 | Intern or graduate programme for internationals | Public ATS boards (Greenhouse, Lever, Recruitee, Teamtailor, Personio) found by web search; Delft Career Days and Maastricht STEM Career Day lists | No | Weekly (fairs yearly) | **Built 9 Dec 2026**: `13_intern_fairs.py`, `14_intern_ads.py`; outreach window before each intake, see below |
 | S16 | IND sponsorship application pending | Not public | n/a | n/a | Only from calls or partners |
 | S17 | Revenue growth | KvK annual accounts, 12+ months late; small companies do not file revenue | Yes | Yearly | Too slow for timing; a fit input at most |
 | S18 | New product or market launch | Amplemarket `company_news` | No | Weekly | Amplemarket |
@@ -203,3 +203,40 @@ Read-only pulls from Amplemarket via MCP; nothing was written to Amplemarket or 
   relocate for is the usable signal, and "no sponsorship" wording is a useful *negative* filter.
 - Fit weights are v0 guesses and many companies hit 100. Backtest on customers before using the ranking for real.
 - Counts per company were partly tallied by hand by an agent; large employers hit the 100-ad page cap.
+
+
+## S15 internship signal (built 9 Dec 2026)
+
+**Why:** interns don't get the 30% ruling and housing is their main problem, so companies with intern intakes are
+in Settly's ICP even when they are not IND sponsors. Timing matters more than for other signals, because intakes are
+fixed: reach out months before the start, not when the ad appears.
+
+**Sources** (all public, no login, company-level data only):
+- **Career fairs, yearly** (`13_intern_fairs.py`): Delft Career Days (~190 profiles with NL staff, number of
+  internships or graduation projects, languages, Orientation Days date, careers URL) and Maastricht FSE STEM Career Day
+  (names and websites). Erasmus Recruitment Days publishes no company list.
+- **ATS job boards, weekly** (`14_intern_ads.py`): web search (Firecrawl, `site:<ats host> internship <city>`, about
+  4 credits per 20 results) finds boards; each board is then read through its public feed. Boards are kept in
+  `data/signals/intern_boards.json`, so coverage grows week by week. Fair companies are linked to their board via
+  their careers page, or a slug guess that must match the board's company name.
+- **Websites** (`14_intern_ads.py`, `domain_rules.pick_strict`): companies without a domain get one web search
+  (`"<name>" official website`, 2 credits). The domain must be spelled from the name's own words (plus add-ons like
+  "group"), so kpnfresh.com is not taken for KPN. Cached in `data/signals/intern_domains.json`; misses retried after
+  90 days. First run: 117 searches, 87 found, 144 of 169 companies now have a website. Known miss: NTS → nts.live.
+- **Weekly cap on the rep list** (`radar_rules.fill_list`, all signals): a company whose strongest signal has used up
+  that signal's `weekly_cap` (the Duo cap on the Signal setup page) waits and the next company takes the slot.
+  Without it, intern companies took ~25 of 35 slots (fit 50 × 0.5); with it, 15 interns, 14 new sponsors, 6 entrants.
+- **Left out:** Magnet.me. Its member and client terms (sections 7.2/7.3, Dec 2026) forbid scraping the public
+  listings. Ask Magnet.me for a data partnership or API before using it. Amplemarket job search is not used here.
+
+**Rules** (`intern_rules.py`, tests in `test_intern_rules.py`): job title has an intern keyword (EN/NL), location
+is in NL, the ad is in English and does not require a Dutch university or fluent Dutch, at least `min_openings` ads
+per company. The intake comes from the ad (start month or season); else from the company's earlier intakes or the
+fair (September); else the next default intake (Feb, Jun, Sep) at least `lead_months_close` months away.
+
+**Timing:** the signal has a window instead of a half-life: full strength from `lead_months_open` (7) to
+`lead_months_close` (2) months before the intake, zero outside. An August intake is live January to June.
+Intakes are remembered per company (`intern_programmes`), so a programme comes back every year without a new ad.
+
+**Fit:** a company that is not on the IND register but runs an international intern programme gets the same 30
+points as "probably on the register" (`radar_rules.fit_v1`).

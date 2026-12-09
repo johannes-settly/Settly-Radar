@@ -1,14 +1,52 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { duoPayload, pickDuo, postSignal, samplePayload, weekOf, type PickCompany, type PickExclusion, type PickPush, type PickSignal } from "./duo-push.ts";
+import { duoCandidates, duoPayload, postSignal, samplePayload, weekOf, type PickCompany, type PickExclusion, type PickPush, type PickSignal } from "./duo-push.ts";
 import { DUO_WEBHOOK_ENV, SIGNAL_TYPES } from "./signal-types.ts";
 
 export type AgentResult = {
   code: string;
   agent: string;
-  status: "sent" | "nothing_new" | "not_connected" | "off" | "test_sent" | "dry_run" | "error";
+  status: "sent" | "nothing_new" | "not_enriched" | "not_connected" | "off" | "test_sent" | "dry_run" | "error";
   sent: string[];
+  waiting?: number;
   error?: string;
 };
+
+export type DuoRunInsert = {
+  ran_at: string;
+  week_of: string;
+  trigger: "cron" | "manual";
+  code: string;
+  agent: string;
+  status: AgentResult["status"];
+  sent: number;
+  waiting: number;
+  companies: string[];
+  error: string | null;
+};
+
+export function duoRunRows(results: AgentResult[], now: Date, trigger: "cron" | "manual"): DuoRunInsert[] {
+  return results
+    .filter((r) => r.status !== "dry_run" && r.status !== "test_sent")
+    .map((r) => ({
+      ran_at: now.toISOString(),
+      week_of: weekOf(now),
+      trigger,
+      code: r.code,
+      agent: r.agent,
+      status: r.status,
+      sent: r.sent.length,
+      waiting: r.waiting ?? 0,
+      companies: r.sent,
+      error: r.error ?? null,
+    }));
+}
+
+export async function recordDuoRuns(db: SupabaseClient, results: AgentResult[], now: Date, trigger: "cron" | "manual"): Promise<string | null> {
+  const rows = duoRunRows(results, now, trigger);
+  if (!rows.length) return null;
+  const { error } = await db.from("duo_runs").insert(rows);
+  return error ? `Could not store the run in duo_runs: ${error.message}` : null;
+}
 
 type TypeRow = { code: string; kind: string | null; tool: string; live: boolean; duo_agent: string | null; weekly_cap: number | null; settings: Record<string, unknown> | null };
 
@@ -78,13 +116,15 @@ export async function pushDuo(db: SupabaseClient, opts: { now?: Date; dryRun?: b
   ]);
 
   for (const t of ready) {
-    const picks = pickDuo({ kind: t.kind, agent: t.agent, cap: t.cap, maxAgeDays: t.maxAgeDays, now, signals, companies, pushes, exclusions }).slice(0, opts.limit ?? Infinity);
+    const found = duoCandidates({ kind: t.kind, agent: t.agent, cap: t.cap, maxAgeDays: t.maxAgeDays, now, signals, companies, pushes, exclusions });
+    const picks = found.picks.slice(0, opts.limit ?? Infinity);
+    const waiting = found.waiting;
     if (!picks.length) {
-      results.push({ code: t.code, agent: t.agent, status: "nothing_new", sent: [] });
+      results.push({ code: t.code, agent: t.agent, status: waiting ? "not_enriched" : "nothing_new", sent: [], waiting });
       continue;
     }
     if (opts.dryRun) {
-      results.push({ code: t.code, agent: t.agent, status: "dry_run", sent: picks.map((p) => p.company.name) });
+      results.push({ code: t.code, agent: t.agent, status: "dry_run", sent: picks.map((p) => p.company.name), waiting });
       continue;
     }
     const sent: string[] = [];
@@ -107,7 +147,7 @@ export async function pushDuo(db: SupabaseClient, opts: { now?: Date; dryRun?: b
       pushes.push(row);
       sent.push(p.company.name);
     }
-    results.push({ code: t.code, agent: t.agent, status: error ? "error" : "sent", sent, error });
+    results.push({ code: t.code, agent: t.agent, status: error ? "error" : "sent", sent, waiting, error });
   }
   return results;
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { duoPayload, isPushHour, pickDuo, weekOf, type PickInput } from "./duo-push.ts";
+import { duoCandidates, duoPayload, isPushHour, pickDuo, weekOf, type PickInput } from "./duo-push.ts";
 
 const NOW = new Date("2026-12-06T09:00:00Z");
 
@@ -17,9 +17,9 @@ function input(over: Partial<PickInput> = {}): PickInput {
       { company_id: "c", kind: "new_sponsor", label: "New on the register", detected_at: "2026-11-03", source_url: "https://ind.nl" },
     ],
     companies: [
-      { id: "a", name: "Alpha", domain: "alpha.nl", fit: 50, cooldown_until: null },
-      { id: "b", name: "Beta", domain: "beta.nl", fit: 80, cooldown_until: null },
-      { id: "c", name: "Gamma", domain: "gamma.nl", fit: 70, cooldown_until: null },
+      { id: "a", name: "Alpha", domain: "alpha.nl", fit: 50, cooldown_until: null, employees: 60 },
+      { id: "b", name: "Beta", domain: "beta.nl", fit: 80, cooldown_until: null, employees: 120 },
+      { id: "c", name: "Gamma", domain: "gamma.nl", fit: 70, cooldown_until: null, employees: 90 },
     ],
     pushes: [],
     exclusions: [],
@@ -47,6 +47,25 @@ test("pickDuo takes the best fit first, up to the cap", () => {
 test("pickDuo needs a domain", () => {
   const companies = input().companies.map((c) => (c.id === "b" ? { ...c, domain: null } : c));
   assert.deepEqual(pickDuo(input({ companies })).map((p) => p.company.id), ["c", "a"]);
+});
+
+test("pickDuo holds back companies without a headcount: they are not enriched yet", () => {
+  const companies = input().companies.map((c) => (c.id === "b" ? { ...c, employees: null } : c));
+  assert.deepEqual(pickDuo(input({ companies })).map((p) => p.company.id), ["c", "a"]);
+});
+
+test("duoCandidates counts companies held back for a missing domain or headcount", () => {
+  const companies = input().companies.map((c) => (c.id === "b" ? { ...c, employees: null } : c.id === "c" ? { ...c, domain: null } : c));
+  const out = duoCandidates(input({ companies, cap: 5 }));
+  assert.deepEqual(out.picks.map((p) => p.company.id), ["a"]);
+  assert.equal(out.waiting, 2);
+});
+
+test("duoCandidates does not count excluded or recently pushed companies as waiting", () => {
+  const companies = input().companies.map((c) => ({ ...c, employees: null }));
+  const exclusions = [{ company_id: "a", domain: null, until: null }];
+  const pushes = [{ company_id: "b", pushed_at: "2026-11-01T09:00:00Z", channel: "duo", list_name: "x", week_of: "2026-10-26" }];
+  assert.equal(duoCandidates(input({ companies, exclusions, pushes })).waiting, 1);
 });
 
 test("pickDuo skips signals older than the fresh window", () => {
@@ -104,4 +123,30 @@ test("duoPayload sends strings only, with the fields the agent maps", () => {
   assert.equal(body.radar_key, "b");
   assert.equal(body.radar_week, "2026-12-07");
   for (const v of Object.values(body)) assert.equal(typeof v, "string");
+});
+
+test("duoRunRows stores one row per agent and skips dry runs and tests", async () => {
+  const { duoRunRows } = await import("./duo-push-run.ts");
+  const rows = duoRunRows(
+    [
+      { code: "S01", agent: "A", status: "sent", sent: ["Beta", "Gamma"], waiting: 3 },
+      { code: "S06", agent: "B", status: "not_enriched", sent: [], waiting: 4 },
+      { code: "S16", agent: "C", status: "error", sent: ["Alpha"], error: "Duo answered 500." },
+      { code: "S03", agent: "D", status: "dry_run", sent: ["X"] },
+      { code: "S02", agent: "E", status: "test_sent", sent: ["example.com"] },
+    ],
+    NOW,
+    "cron",
+  );
+  assert.deepEqual(
+    rows.map((r) => [r.code, r.status, r.sent, r.waiting, r.companies, r.error]),
+    [
+      ["S01", "sent", 2, 3, ["Beta", "Gamma"], null],
+      ["S06", "not_enriched", 0, 4, [], null],
+      ["S16", "error", 1, 0, ["Alpha"], "Duo answered 500."],
+    ],
+  );
+  assert.equal(rows[0].week_of, "2026-12-07");
+  assert.equal(rows[0].ran_at, NOW.toISOString());
+  assert.equal(rows[0].trigger, "cron");
 });

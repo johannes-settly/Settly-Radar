@@ -89,7 +89,7 @@ export function buildTargets(t: Tables, run: RunRecord, asOf: string): Target[] 
       source: s.source ?? "radar",
       date: s.detected_at,
       age,
-      weight: signalWeight(s.strength, s.half_life_days, age),
+      weight: signalWeight(s.strength, s.half_life_days, age, { start: s.window_start, end: s.window_end, asOf }),
       url: s.source_url,
     });
     signals.set(s.company_id, list);

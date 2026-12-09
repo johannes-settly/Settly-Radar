@@ -3,7 +3,10 @@
 
 data/*
 !data/.gitkeep
+!data/pipeline/
+data/pipeline/__pycache__/
 
 docs/transcripts/*
 !docs/transcripts/README.md
 .vercel
+supabase/.temp/

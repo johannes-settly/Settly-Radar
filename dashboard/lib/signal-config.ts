@@ -20,6 +20,7 @@ const INPUT_FILE: Record<string, (week: string) => string> = {
   s06: (w) => `s06_${w}.json`,
   discovery: (w) => `amplemarket_discovery_${w}.json`,
   deals: (w) => `deals_not_won_${w}.csv`,
+  interns: (w) => `interns_${w}.json`,
 };
 
 export function laneOf(t: SignalTypeRow): Lane {

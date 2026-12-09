@@ -3,7 +3,7 @@ import type { CompanyRow, ExclusionReason, ExclusionRecord, PushRecordRow, RunRe
 
 export const REPS = ["Paul", "Mahshad"] as const;
 
-type RawSignal = { kind: string; label: string; date?: string | null; due?: string; strength: number; half_life: number; url?: string | null };
+type RawSignal = { kind: string; label: string; date?: string | null; due?: string; strength: number; half_life: number; url?: string | null; window_start?: string | null; window_end?: string | null };
 export type RawRow = {
   key: string;
   name: string;
@@ -94,7 +94,10 @@ export function assignOwners(rows: { id: string; order: number; hubspotOwner: st
   return out;
 }
 
-export function signalWeight(strength: number, halfLifeDays: number, ageDays: number) {
+export type SignalWindow = { start?: string | null; end?: string | null; asOf: string };
+
+export function signalWeight(strength: number, halfLifeDays: number, ageDays: number, window?: SignalWindow) {
+  if (window?.start && window.end) return window.asOf >= window.start && window.asOf <= window.end ? strength : 0;
   return strength * 0.5 ** (Math.max(0, ageDays) / halfLifeDays);
 }
 
@@ -169,6 +172,8 @@ export function transformRun(week: RawWeek, pushLog: RawPushLog = { pushes: [] }
         source_url: s.url ?? null,
         strength: s.strength,
         half_life_days: s.half_life,
+        window_start: s.window_start ?? null,
+        window_end: s.window_end ?? null,
         first_run_id: runId,
       });
     }
@@ -209,5 +214,5 @@ export function transformRun(week: RawWeek, pushLog: RawPushLog = { pushes: [] }
   const unknown = [...new Set(signals.map((s) => s.kind))].filter((k) => !kinds.has(k));
   if (unknown.length) throw new Error(`Signal kinds missing from lib/signal-types.ts: ${unknown.join(", ")}`);
 
-  return { companies, signal_types: SIGNAL_TYPES, runs: [run], run_rows: runRows, signals, pushes, exclusions, signal_runs: [], amplemarket_sequences: [] };
+  return { companies, signal_types: SIGNAL_TYPES, runs: [run], run_rows: runRows, signals, pushes, exclusions, signal_runs: [], amplemarket_sequences: [], duo_runs: [] };
 }

@@ -6,14 +6,14 @@ import { transformRun, type RawPushLog, type RawWeek } from "@/lib/transform";
 import type { Tables } from "@/lib/types";
 
 const RADAR = path.join(process.cwd(), "..", "data", "radar");
-const TABLES: (keyof Tables)[] = ["companies", "signal_types", "runs", "run_rows", "signals", "pushes", "exclusions", "signal_runs", "amplemarket_sequences"];
-const OPTIONAL = new Set<keyof Tables>(["signal_runs", "amplemarket_sequences"]);
+const TABLES: (keyof Tables)[] = ["companies", "signal_types", "runs", "run_rows", "signals", "pushes", "exclusions", "signal_runs", "amplemarket_sequences", "duo_runs"];
+const OPTIONAL = new Set<keyof Tables>(["signal_runs", "amplemarket_sequences", "duo_runs"]);
 export const RADAR_TAG = "radar";
 
 export type Source = "supabase" | "local" | "none";
 export type Loaded = { source: Source; tables: Tables; error?: string };
 
-const EMPTY: Tables = { companies: [], signal_types: [], runs: [], run_rows: [], signals: [], pushes: [], exclusions: [], signal_runs: [], amplemarket_sequences: [] };
+const EMPTY: Tables = { companies: [], signal_types: [], runs: [], run_rows: [], signals: [], pushes: [], exclusions: [], signal_runs: [], amplemarket_sequences: [], duo_runs: [] };
 
 export function supabaseClient() {
   return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {

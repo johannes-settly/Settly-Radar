@@ -85,9 +85,25 @@ async function main() {
   const excl = t.exclusions.map((e) => omit(e, "id"));
   for (const c of chunks(excl)) check("exclusions", await db.from("exclusions").upsert(c, { onConflict: "company_id,reason" }));
 
+  await loadInternProgrammes(db, week, chunks);
   await logDetectors(db, t, runId, run.week_of, check);
   await loadFit(db, run.week_of, chunks);
   console.log(`Loaded run ${run.week_of} (${run.rules}) as run ${runId}.`);
+}
+
+type InternProgramme = { company_key: string; name: string; domain: string | null; intake_month: number; source: string; evidence?: string; evidence_url?: string | null; openings?: number | null; first_seen: string; last_seen: string };
+
+async function loadInternProgrammes(db: Db, week: RawWeek & { intern_programmes?: InternProgramme[] }, chunks: <T>(xs: T[], n?: number) => T[][]) {
+  const rows = [...new Map((week.intern_programmes ?? []).map((p) => [`${p.company_key}|${p.intake_month}|${p.source}`, {
+    company_key: p.company_key, name: p.name, domain: p.domain ?? null, intake_month: p.intake_month, source: p.source,
+    evidence: p.evidence ?? null, evidence_url: p.evidence_url ?? null, openings: p.openings ?? null, first_seen: p.first_seen, last_seen: p.last_seen,
+  }])).values()];
+  if (!rows.length) return;
+  for (const c of chunks(rows)) {
+    const { error } = await db.from("intern_programmes").upsert(c, { onConflict: "company_key,intake_month,source" });
+    if (error) return console.warn(`intern_programmes not written (run 20261209120000_intern_programmes.sql): ${error.message}`);
+  }
+  console.log(`Intern programmes: ${rows.length}.`);
 }
 
 type FitFile = { companies: Record<string, { fit: number; parts: unknown; base: string | null }> };

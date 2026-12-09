@@ -2,7 +2,7 @@
 // Usage: npm run push:duo -- [--dry-run] [--test] [--only S01] [--limit 1]
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { pushDuo } from "../lib/duo-push-run.ts";
+import { pushDuo, recordDuoRuns } from "../lib/duo-push-run.ts";
 
 const ROOT = path.join(import.meta.dirname, "..", "..");
 try {
@@ -19,9 +19,12 @@ const args = process.argv.slice(2);
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1]?.split(",") : undefined;
 const db = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const limit = args.includes("--limit") ? Number(args[args.indexOf("--limit") + 1]) : undefined;
-pushDuo(db, { dryRun: args.includes("--dry-run"), test: args.includes("--test"), codes: only, limit })
-  .then((r) => {
+const now = new Date();
+pushDuo(db, { now, dryRun: args.includes("--dry-run"), test: args.includes("--test"), codes: only, limit })
+  .then(async (r) => {
     console.log(JSON.stringify(r, null, 2));
+    const recordError = await recordDuoRuns(db, r, now, "manual");
+    if (recordError) console.error(recordError);
     if (r.some((x) => x.status === "error")) process.exit(1);
   })
   .catch((e) => {

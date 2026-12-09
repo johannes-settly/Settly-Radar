@@ -39,6 +39,14 @@ test("signalWeight halves every half-life, matching the pipeline", () => {
   assert.equal(Number(signalWeight(0.6, 120, 67).toFixed(3)), 0.407);
 });
 
+test("signalWeight with an outreach window: full strength inside, zero outside, no decay", () => {
+  const w = { start: "2027-01-01", end: "2027-06-01" };
+  assert.equal(signalWeight(0.5, 60, 200, { ...w, asOf: "2027-05-31" }), 0.5);
+  assert.equal(signalWeight(0.5, 60, 0, { ...w, asOf: "2026-12-31" }), 0);
+  assert.equal(signalWeight(0.5, 60, 0, { ...w, asOf: "2027-06-02" }), 0);
+  assert.equal(Number(signalWeight(0.6, 30, 2, { start: null, end: null, asOf: "2027-01-01" }).toFixed(3)), 0.573);
+});
+
 test("transformRun builds linked rows and rejects unknown signal kinds", () => {
   const base = { key: "12345678", name: "Example B.V.", domain: "example.nl", sources: ["ind"], fit: 80, fit_parts: [], timing: 0.5, priority: 0.4, hubspot: null, employees: 300, industry: null, location: "Delft, South Holland, Netherlands" };
   const week: RawWeek = {

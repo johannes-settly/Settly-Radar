@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { authClient, isAdmin } from "@/lib/admins";
 
 export { isAdmin };
 
 export async function serverAuth() {
+  await connection();
   const store = await cookies();
   return authClient({
     getAll: () => store.getAll(),

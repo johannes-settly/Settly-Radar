@@ -41,7 +41,7 @@ const plan = (items: PlanItem[]): Plan => ({
 });
 
 const tables = (o: Partial<Tables> = {}): Tables =>
-  ({ companies: [], signal_types: TYPES, runs: [], run_rows: [], signals: [], pushes: [], exclusions: [], signal_runs: [], amplemarket_sequences: [], ...o }) as Tables;
+  ({ companies: [], signal_types: TYPES, runs: [], run_rows: [], signals: [], pushes: [], exclusions: [], signal_runs: [], amplemarket_sequences: [], duo_runs: [], ...o }) as Tables;
 
 test("sectorOf maps live groups to four sectors and Duo signals to duo", () => {
   assert.equal(sectorOf({ grp: "sponsor" }), "sponsor");

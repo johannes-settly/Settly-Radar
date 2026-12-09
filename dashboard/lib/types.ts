@@ -86,6 +86,8 @@ export type SignalRecord = {
   source_url: string | null;
   strength: number;
   half_life_days: number;
+  window_start?: string | null;
+  window_end?: string | null;
   first_run_id: number | null;
   source?: "radar" | "amplemarket";
 };
@@ -130,6 +132,20 @@ export type ExclusionRecord = {
   until: string | null;
 };
 
+export type DuoRunRow = {
+  id: number;
+  ran_at: string;
+  week_of: string;
+  trigger: "cron" | "manual" | "reconstructed";
+  code: string;
+  agent: string;
+  status: "sent" | "nothing_new" | "not_enriched" | "not_connected" | "off" | "error";
+  sent: number;
+  waiting: number;
+  companies: string[];
+  error: string | null;
+};
+
 export type Tables = {
   companies: CompanyRow[];
   signal_types: SignalTypeRow[];
@@ -140,4 +156,5 @@ export type Tables = {
   exclusions: ExclusionRecord[];
   signal_runs: SignalRunRow[];
   amplemarket_sequences: AmplemarketSequenceRow[];
+  duo_runs: DuoRunRow[];
 };
