@@ -32,11 +32,11 @@ const item = (id: string, lane: PlanItem["lane"], owner = "Paul", pushed = false
 
 const plan = (items: PlanItem[]): Plan => ({
   weekOf: "2026-11-30",
-  target: 100,
   capped: 0,
+  queue: [],
   reps: ["Paul", "Mahshad"].map((owner) => {
     const list = items.filter((i) => i.owner === owner);
-    return { owner, items: list, counts: { duo: 0, signal: 0, backfill: 0 }, gap: 0, toPush: list };
+    return { owner, target: 100, pipeline: [], counts: { pushed: 0, duo: 0 }, room: 100, duoAvg: 0, duoReserve: 0, recommended: 100, draft: [], items: list };
   }),
 });
 

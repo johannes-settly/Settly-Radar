@@ -70,9 +70,9 @@ export function exclusionReason(reason: string | null): ExclusionReason | null {
   return "manual";
 }
 
-export function repOf(owner: string | null | undefined): string | null {
+export function repOf(owner: string | null | undefined, reps: readonly string[] = REPS): string | null {
   const first = owner?.trim().split(/\s+/)[0];
-  return first && (REPS as readonly string[]).includes(first) ? first : null;
+  return first && reps.includes(first) ? first : null;
 }
 
 export function assignOwners(rows: { id: string; order: number; hubspotOwner: string | null }[]) {

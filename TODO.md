@@ -175,3 +175,8 @@
 - [ ] Re-run `13_intern_fairs.py` each December/January when fairs publish their lists
 - [ ] Ask Magnet.me about a data partnership (their terms forbid scraping)
 - [ ] Backtest intake timing against HubSpot deals that mention interns
+
+## Monday list: draft then approve (9 Dec 2026)
+- [ ] Run `supabase/migrations/20261209140000_reps.sql` in Supabase (until then reps fall back to Paul and Mahshad at 100, read-only)
+- [ ] Add Amplemarket emails per rep under "Reps and weekly targets" if name matching fails
+- [ ] Review the 282 signal picks held back by weekly caps: are the caps still right?

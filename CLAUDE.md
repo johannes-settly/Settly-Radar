@@ -114,3 +114,7 @@ data/                         ← local exports only; gitignored
   Amplemarket; "Hopspot" → HubSpot; "clot"/"cloud"/"quad" → Claude.
 - If a tool is eventually built, default stack: Next.js, Supabase, Tailwind, shadcn/ui, Vercel; Claude
   Code + Langfuse for development and evals. Signal/scoring logic should get an eval set early.
+
+## Success/failure log
+
+- 2026-12-09 Monday list reworked into draft-then-approve (`lib/backfill.ts`, `components/monday-board.tsx`). Worked: per-rep pipeline = lead-list pushes + Duo sequences started this week; recommended push = target − pipeline − expected Duo (4-week avg × workdays left / 5). Gotchas: `pushes` with `channel = 'duo'` are companies handed to a Duo agent, not rep pipeline; manual Amplemarket sequences have no `company_id`, so they can't be counted. Supabase CLI is not linked: migrations are run by hand in the SQL editor. `/list` needs Google sign-in, so browser checks need the user signed in.
