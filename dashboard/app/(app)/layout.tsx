@@ -17,7 +17,7 @@ async function SourceStatus() {
         <span aria-hidden className={source === "supabase" && !error ? "size-1.5 rounded-full bg-forest" : "size-1.5 rounded-full bg-amber"} />
         {label}
       </span>
-      {run ? <span className="font-mono text-[11px]">Run {date(run.week_of)}, {run.rules}</span> : null}
+      {run ? <span className="font-mono text-[11px]">Scores: week of {date(run.week_of)}, rules {run.rules}</span> : null}
     </div>
   );
 }

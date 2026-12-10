@@ -12,6 +12,7 @@ import {
   type Sector,
   type WeekPulse,
 } from "@/lib/overview";
+import { date } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const SECTOR_ORDER: Sector[] = ["sponsor", "hiring", "reengage", "duo"];
@@ -124,6 +125,7 @@ export function RadarPlot({
   const sel = placed.find((p) => p.id === selected) ?? null;
   const tip = placed.find((p) => p.id === hover) ?? null;
   const total = RINGS.reduce((n, r) => n + data.counts[r], 0);
+  const freshShown = placed.filter((p) => p.fresh).length;
 
   return (
     <section className="card grid min-w-0 overflow-hidden lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -135,9 +137,10 @@ export function RadarPlot({
             </h2>
             <p className="mt-0.5 text-pretty text-[13px] text-ink-3">
               The closer to the centre, the closer to outreach.{" "}
-              {data.fresh
-                ? `${data.fresh.toLocaleString("en-GB")} companies with a signal from the last 7 days light up as the sweep passes.`
-                : "No new signals in the last 7 days."}
+              {`Showing ${placed.length.toLocaleString("en-GB")} of ${total.toLocaleString("en-GB")} companies, the strongest per sector and ring. `}
+              {freshShown
+                ? `${freshShown.toLocaleString("en-GB")} of them have a signal from the last 7 days and light up as the sweep passes.`
+                : "None of them has a signal from the last 7 days."}
             </p>
           </div>
           <div
@@ -201,7 +204,7 @@ export function RadarPlot({
             viewBox={`0 0 ${SIZE} ${SIZE}`}
             className="size-full overflow-visible"
             role="img"
-            aria-label={`Radar of ${placed.length} companies in four signal sectors and four readiness rings`}
+            aria-label={`Radar showing ${placed.length} of ${total} companies in four signal sectors and four readiness rings`}
           >
             <defs>
               <linearGradient id="sweep" x1="0" y1="1" x2="1" y2="0">
@@ -423,7 +426,6 @@ export function RadarPlot({
         </ul>
         {data.backfill ? (
           <p className="mt-3 text-center text-[12px] text-ink-4">
-            Showing the strongest companies per sector and ring.{" "}
             {data.backfill.toLocaleString("en-GB")} backfill companies in this
             week&apos;s plan have no signal, so they are not on the radar.
           </p>
@@ -549,8 +551,8 @@ function WeekSignals({ week }: { week: WeekPulse }) {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-[13px] font-semibold">Signals this week</h3>
-        <span className="text-[11.5px] text-ink-4">vs last week</span>
+        <h3 className="text-[13px] font-semibold">Signals since Monday {date(week.weekOf, false)}</h3>
+        <span className="text-[11.5px] text-ink-4">vs same days last week</span>
       </div>
       {shown.length ? (
         <ul className="mt-2.5 grid gap-2">
