@@ -31,7 +31,10 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <section className="card relative z-10 grid w-full max-w-[360px] gap-6 p-6 sm:p-7">
         <div className="flex items-center gap-3">
           <Image src="/logo-settly.svg" alt="Settly" width={82} height={25} priority className="h-[22px] w-auto" />
-          <span className="font-display text-[14px] font-semibold text-ink-3">Radar</span>
+          <span className="flex items-center gap-1.5 font-display text-[14px] font-semibold text-ink-3">
+            <Image src="/radar-mark.svg" alt="" width={20} height={20} className="size-5" />
+            Radar
+          </span>
         </div>
         <div className="grid gap-1.5">
           <h1 className="font-display text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink">Sign in</h1>

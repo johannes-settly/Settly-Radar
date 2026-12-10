@@ -22,7 +22,10 @@ export function Sidebar({ footer }: { footer: React.ReactNode }) {
     <aside className="border-line lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r">
       <div className="flex items-center gap-3 px-4 pt-5 pb-3 lg:px-5 lg:pb-6">
         <Image src="/logo-settly.svg" alt="Settly" width={82} height={25} priority className="h-[22px] w-auto" />
-        <span className="font-display text-[14px] font-semibold text-ink-3">Radar</span>
+        <span className="flex items-center gap-1.5 font-display text-[14px] font-semibold text-ink-3">
+          <Image src="/radar-mark.svg" alt="" width={20} height={20} className="size-5" />
+          Radar
+        </span>
       </div>
       <nav aria-label="Radar" className="overflow-x-auto px-3 [scrollbar-width:none] lg:px-3">
         <ul className="flex gap-1 lg:flex-col">
